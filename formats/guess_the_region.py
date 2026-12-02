@@ -131,8 +131,33 @@ def _us_flag(img, x, y, height, width=None):
     return width, height
 
 
+def _za_flag(img, x, y, height, width=None):
+    """South African flag, drawn 4x and reduced (3:2): red over blue, a green Y fringed in white, and a black wedge at the hoist fringed in gold.
+    Built from the geometry of the flag rather than an asset; the Y arms meet at x = 0.478 of the width."""
+    from shapely.geometry import Polygon
+    width = width or int(height * 1.5)
+    ss = 4
+    fw, fh = width * ss, height * ss
+    u = fh / 600.0                                # design grid 900 x 600
+    f = Image.new("RGB", (fw, fh), (0, 20, 137))
+    d = ImageDraw.Draw(f)
+    d.rectangle([0, 0, fw, fh // 2], fill=(224, 60, 49))
+    jx, jy = 430 * u, 300 * u
+    ax, ay = -215 * u, -150 * u                   # upper arm extended back along its own line
+    wedge = Polygon([(ax, ay), (ax, fh - ay), (jx, jy)])
+    for shrink, col in ((100 * u, (255, 184, 28)), (135 * u, (0, 0, 0))):
+        g = wedge.buffer(-shrink, join_style=2)
+        if not g.is_empty:
+            d.polygon(list(g.exterior.coords), fill=col)
+    for wd, col in ((200 * u, (255, 255, 255)), (120 * u, (0, 119, 73))):
+        for pts in ([(ax, ay), (jx, jy), (fw + 200, jy)], [(ax, fh - ay), (jx, jy)]):
+            d.line(pts, fill=col, width=int(wd), joint="curve")
+    img.paste(f.resize((width, height), Image.LANCZOS), (int(x), int(y)))
+    return width, height
+
+
 _FLAGS = {"french": _french_flag, "italian": _italian_flag, "nz": _image_flag(_NZ_FLAG_PATH),
-          "german": _german_flag, "us": _us_flag}
+          "german": _german_flag, "us": _us_flag, "za": _za_flag}
 
 # width / height per flag. Default 3:2; Germany's national flag is 5:3, so
 # drawing it at the default would visibly squash it.
@@ -511,7 +536,7 @@ def gtr_reveal(slot, slide_no, total, pal):
         leading = 0.98
         by_top = ry + ra + rd + 40
 
-        bf_size = 84
+        bf_size = slot.get("blurb_size", 84)   # optional larger start size; default 84 leaves existing decks unchanged
         while True:
             bf = font("display_light", bf_size)
             lines = wrap(d, blurb_txt, bf, max_w)
@@ -539,7 +564,7 @@ def gtr_reveal(slot, slide_no, total, pal):
                     x += word_widths[j] + space_w
             by += line_lh
         qa.box("!blurb", (col_x0, by_top, col_x1, by))
-        qa.size("blurb" if bf_size == 84 else "!blurb", bf_size)
+        qa.size("blurb" if bf_size >= 84 else "!blurb", bf_size)
         if by > bottom_limit:
             qa.notes.append(f"FAIL blurb-margin: blurb bottom {by} > bottom_limit {bottom_limit} ({bottom_margin}px margin)")
 

@@ -1,0 +1,226 @@
+{
+ "v0": {
+  "text": "South Africa's wine country. Three forces shape its many climates.",
+  "at": 0.2,
+  "dur": 4.105,
+  "speed": 1.0,
+  "phonemes": "sˈaʊθ ˈæfɹɪkəz wˈaɪn kˈʌntɹi. θɹˈiː fˈɔːɹsᵻz ʃˈeɪp ɪts mˈɛni klˈaɪməts.",
+  "pauses": [
+   [
+    1.862,
+    0.466
+   ]
+  ]
+ },
+ "v1a": {
+  "text": "First, the cold Benguela Current flows north from Antarctica, and meets the warm Agulhas.",
+  "at": 5.1,
+  "dur": 5.402,
+  "speed": 1.0,
+  "phonemes": "fˈɜːst, ðə kˈoʊld bɛŋɡwˈɛlə kˈɜːɹənt flˈoʊz nˈɔːɹθ fɹʌm æntˈɑːɹktɪkə, ænd mˈiːts ðə wˈɔːɹm əɡˈʌləs.",
+  "pauses": [
+   [
+    0.54,
+    0.177
+   ],
+   [
+    3.695,
+    0.37
+   ]
+  ]
+ },
+ "v1b": {
+  "text": "Warm, moist air over cold water brings morning fog, and a strong south-easterly wind: the Cape Doctor.",
+  "at": 10.75,
+  "dur": 6.585,
+  "speed": 1.0,
+  "phonemes": "wˈɔːɹm, mˈɔɪst ˈɛɹ ˌoʊvɚ kˈoʊld wˈɔːɾɚ bɹˈɪŋz mˈɔːɹnɪŋ fˈɑːɡ, ænd ɐ stɹˈɔŋ sˈaʊθˈiːstɚli wˈɪnd: ðə kˈeɪp dˈɑːktɚ.",
+  "pauses": [
+   [
+    3.306,
+    0.325
+   ],
+   [
+    5.409,
+    0.513
+   ],
+   [
+    5.989,
+    0.099
+   ]
+  ]
+ },
+ "v2a": {
+  "text": "Second, False Bay.",
+  "at": 17.75,
+  "dur": 1.198,
+  "speed": 1.0,
+  "phonemes": "sˈɛkənd, fˈɔls bˈeɪ.",
+  "pauses": []
+ },
+ "v2b": {
+  "text": "Constantia sits just ten kilometers from the bay, and its cooling winds reach Stellenbosch too.",
+  "at": 19.3,
+  "dur": 5.341,
+  "speed": 1.0,
+  "phonemes": "kənstˈænʃə sˈɪts dʒˈʌst tˈɛn kɪlˈɑːmɪɾɚz fɹʌmðə bˈeɪ, ænd ɪts kˈuːlɪŋ wˈɪndz ɹˈiːtʃ stˈɛlənbɑs tˈuː.",
+  "pauses": [
+   [
+    2.851,
+    0.416
+   ]
+  ]
+ },
+ "v3a": {
+  "text": "Third, the mountains that follow the coast.",
+  "at": 27.75,
+  "dur": 2.164,
+  "speed": 1.0,
+  "phonemes": "θˈɜːd, ðə mˈaʊntɪnz ðæt fˈɑːloʊ ðə kˈoʊst.",
+  "pauses": [
+   [
+    0.44,
+    0.143
+   ]
+  ]
+ },
+ "v3b": {
+  "text": "They shelter the north from the sea. Constantia gets a thousand millimeters of rain. Swartland, four hundred.",
+  "at": 30.2,
+  "dur": 6.485,
+  "speed": 1.0,
+  "phonemes": "ðeɪ ʃˈɛltɚ ðə nˈɔːɹθ fɹʌmðə sˈiː. kənstˈænʃə ɡˈɛts ɐ θˈaʊzənd mˈɪlɪmˌiːɾɚz ʌv ɹˈeɪn. swˈɔɹtlænd, fˈɔːɹ hˈʌndɹɪd.",
+  "pauses": [
+   [
+    1.798,
+    0.455
+   ],
+   [
+    3.016,
+    0.125
+   ],
+   [
+    4.681,
+    0.409
+   ],
+   [
+    5.689,
+    0.24
+   ]
+  ]
+ },
+ "wa1": {
+  "text": "Now Walker Bay, right on the coast, near Hermanus.",
+  "at": 37.7,
+  "dur": 2.815,
+  "speed": 1.0,
+  "phonemes": "nˈaʊ wˈɔːkɚ bˈeɪ, ɹˈaɪt ɔnðə kˈoʊst, nˈɪɹ hɝmˈɑnəs.",
+  "pauses": [
+   [
+    0.994,
+    0.259
+   ]
+  ]
+ },
+ "wa2": {
+  "text": "Cooling ocean breezes slow ripening and preserve acidity, so Pinot Noir and Chardonnay thrive in Hemel-en-Aarde.",
+  "at": 40.95,
+  "dur": 7.23,
+  "speed": 1.0,
+  "phonemes": "kˈuːlɪŋ ˈoʊʃən bɹˈiːzᵻz slˈoʊ ɹˈaɪpənɪŋ ænd pɹɪzˈɜːv æsˈɪdᵻɾi, sˌoʊ pˈiːnoʊ nwˈɑːɹ ænd ʃˌɑːɹdənˈeɪ θɹˈaɪv ˈɪn hˈiməl ɛn ˈɑɹdə.",
+  "pauses": [
+   [
+    2.283,
+    0.189
+   ],
+   [
+    3.631,
+    0.481
+   ],
+   [
+    5.72,
+    0.131
+   ]
+  ]
+ },
+ "wb0": {
+  "text": "So the styles differ.",
+  "at": 48.55,
+  "dur": 1.24,
+  "speed": 1.0,
+  "phonemes": "sˌoʊ ðə stˈaɪlz dˈɪfɚ.",
+  "pauses": []
+ },
+ "wb1": {
+  "text": "Stellenbosch is warm: Cabernet, and blends.",
+  "at": 50.07,
+  "dur": 2.653,
+  "speed": 1.0,
+  "phonemes": "stˈɛlənbɑs ɪz wˈɔːɹm: kˌæbɚnˈeɪ, ænd blˈɛndz.",
+  "pauses": [
+   [
+    1.363,
+    0.295
+   ]
+  ]
+ },
+ "wb2": {
+  "text": "Constantia is windy and humid: Sauvignon Blanc, but no Pinot Noir.",
+  "at": 53.003,
+  "dur": 4.472,
+  "speed": 1.0,
+  "phonemes": "kənstˈænʃə ɪz wˈɪndi ænd hjˈuːmɪd: sˈoʊvinjˌɑːn blˈɑ̃ŋk, bˌʌt nˈoʊ pˈiːnoʊ nwˈɑːɹ.",
+  "pauses": [
+   [
+    1.928,
+    0.444
+   ],
+   [
+    3.229,
+    0.163
+   ]
+  ]
+ },
+ "wb3": {
+  "text": "Walker Bay's ocean air gives fresher, brighter Pinot Noir and Chardonnay.",
+  "at": 57.755,
+  "dur": 4.311,
+  "speed": 1.0,
+  "phonemes": "wˈɔːkɚ bˈeɪz ˈoʊʃən ˈɛɹ ɡˈɪvz fɹˈɛʃɚ, bɹˈaɪɾɚ pˈiːnoʊ nwˈɑːɹ ænd ʃˌɑːɹdənˈeɪ.",
+  "pauses": [
+   [
+    2.218,
+    0.402
+   ],
+   [
+    3.53,
+    0.093
+   ]
+  ]
+ },
+ "v4a": {
+  "text": "A cold current, a cool bay, mountain walls: one coast, many styles.",
+  "at": 62.7,
+  "dur": 4.351,
+  "speed": 1.0,
+  "phonemes": "ɐ kˈoʊld kˈɜːɹənt, ɐ kˈuːl bˈeɪ, mˈaʊntɪn wˈɔːlz: wˈʌn kˈoʊst, mˈɛni stˈaɪlz.",
+  "pauses": [
+   [
+    0.865,
+    0.135
+   ],
+   [
+    2.657,
+    0.383
+   ]
+  ]
+ },
+ "v4b": {
+  "text": "Follow for the full Field Guide.",
+  "at": 67.7,
+  "dur": 1.698,
+  "speed": 1.0,
+  "phonemes": "fˈɑːloʊ fɚðə fˈʊl fˈiːld ɡˈaɪd.",
+  "pauses": []
+ }
+}

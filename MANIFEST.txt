@@ -83,11 +83,15 @@ arc4/render_fg_climate.py
 arc4/render_gtr_willamette.py
 arc4/render_wad_tondonia.py
 arc5/ARC5_SOUTH_AFRICA_PLAN.md
+arc5/CAPTION_FFFA_walkerbay.md
 arc5/CAPTION_FG_SA.md
+arc5/CAPTION_GTR_stellenbosch.md
 arc5/REVIEW_FG_SA.md
 arc5/prepare_africa_geo.py
 arc5/prepare_wo_geo.py
+arc5/render_fffa_walkerbay.py
 arc5/render_fg_sa.py
+arc5/render_gtr_stellenbosch.py
 arc5/wo_maps.py
 archive/CHANGELOG_fffa_v4.md
 archive/CHANGELOG_quicksips_rrv.md
@@ -427,6 +431,7 @@ photos/wad_loosen_treppchen_bottle.png
 photos/wad_loosen_treppchen_bottle2.jpg
 photos/wad_roederer_lermitage_bottle.jpg
 photos/wad_tondonia_bottle.png
+reels/CAPTION_CAPE_EXPLAINER.md
 reels/CAPTION_FFFA_mendocino_reel.md
 reels/CAPTION_FG_mendocino.md
 reels/CAPTION_GTR_anderson_valley.md
@@ -435,6 +440,13 @@ reels/CAPTION_TRAILER_coming_up.md
 reels/README.md
 reels/REEL_HASHES.json
 reels/VO_mendo_fg.md
+reels/cape_explainer_audio.py
+reels/cape_explainer_reel.py
+reels/cape_geo.py
+reels/cape_timing.py
+reels/cape_vo.py
+reels/cape_vo_edge.py
+reels/cape_vo_plan.json
 reels/check_reels.py
 reels/germany_audio.py
 reels/germany_reel.py
