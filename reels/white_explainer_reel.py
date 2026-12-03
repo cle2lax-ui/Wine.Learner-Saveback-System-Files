@@ -1,0 +1,771 @@
+"""Instagram Reel: FIVE CHOICES THAT DECIDE A WHITE WINE'S STYLE (white winemaking explainer).
+1080x1920, 30 fps, 2100 frames (70 s), 96 BPM so every scene is a whole number of 2.5-second bars (28 bars).
+Facts (WSET Diploma D1 ch. 16 "Specific Options for White Winemaking", pp. 180-187; ch. 13-14 pp. 129, 139-140, 148-149; ch. 21 pp. 214-219; D3 pp. 44, 568-569):
+  whole-bunch pressing: gentlest, low solids/tannin/colour, less oxidation (inert gas), only if hand-harvested, slower and smaller loads (D1 p. 181-182)
+  crushed fruit: free-run juice (lowest solids, tannin, colour, higher acidity), press juice (more solids, tannin, colour; adds body and texture) (D1 p. 182)
+  fermentation: fruity esters are best made and kept at about 15 C (59 F); steel for fruity, floral whites (Sauvignon Blanc, Veneto Pinot Grigio); aromatic fruity style 12-16 C (D1 p. 185, 216)
+     warmer 17-25 C when fruity aromas are not the aim; small oak barrels (225 L barriques): deeper colour, fuller body, better-integrated oak, more lees contact (D1 p. 185)
+  malolactic: malic -> lactic acid + CO2; lowers acidity, raises pH, modifies flavour; Riesling and Sauvignon Blanc avoid it, Chardonnay often chooses it (D1 p. 140, 186)
+  lees: more body, softer mouthfeel; yoghurt, dough, biscuit, toasted bread; stirring (batonnage) releases more (D1 p. 148-149, 186-187)
+  oak: new oak vanilla and clove (D1 p. 233 / D3 p. 44); oak alternatives staves and chips are cheaper and quick (D1 p. 148); barriques hold 225 L (D1 p. 185)
+  recap rows: Marlborough Sauvignon Blanc typically = machine-picked, low-temperature steel, no malo, 2-3 months on lees, no oak (D3 p. 568-569, D1 p. 216);
+     premium Chardonnay = whole-bunch option, barrel fermentation, malolactic full or partial, lees ageing and stirring, French oak (D1 p. 186-187, D3 p. 534)
+PHOTOS: Wikimedia Commons, CC BY 2.0 or CC0 only (nothing share-alike: a video is a derivative work). Credit line on screen.
+Beats (hard cuts between, motion inside; progress strip EMPTY at frame 0 and COMPLETE on the last frame, which returns to frame 0's picture):
+   0-5     HOOK     two glasses, "Same grape. Different wine."
+   5-17.5  1 PRESS    whole bunch vs destem and crush
+  17.5-30  2 VESSEL   cool steel vs barrel
+  30-40    3 MALO     no malo vs malo
+  40-50    4 LEES     rack off vs stay on the lees (batonnage)
+  50-60    5 OAK      none vs old vs new; staves as the budget shortcut
+  60-70    RECAP    the choices stacked two ways, "plus skin contact, yeast, solids", follow card, back to the opening picture
+Usage:  python3 white_explainer_reel.py --preview 0.0,1.0,... [DIR]   |   --render OUT.mp4 SCENE_INDEX
+"""
+import json
+import math
+import os
+import subprocess
+import sys
+
+import cv2
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from reel_lib import (W, H, FPS, PHOTO_DIR, Photo, clamp, darken, finish, in_out_cubic, out_back, out_cubic, prog,  # noqa: E402
+                      round_rect, sheen, stroke_path, text, text_width, vgrad)
+from white_timing import DUR, SCENES, VO_AT, VO_DUR, VO_TEXT, VO_PAUSES, VO_ORDER  # noqa: E402
+import white_draw as D  # noqa: E402
+
+GROUND, SHADE = (12, 12, 10), (7, 8, 7)
+WHITE, MUTED, GOLD, INK = (255, 255, 255), (186, 190, 180), (222, 184, 98), (28, 24, 20)
+FRESH, RICH = (172, 218, 144), (232, 186, 94)
+CHIP_FILL = (96, 84, 40)
+CHIP_Y, HEAD_Y0, NODE_Y, CREDIT_Y = 205, 318, 1598, 1558
+COLX = (285, 795)
+PY0, PY1 = 520, 1110
+FOLLOW_AT = 67.5
+
+
+def wt(line, word, nth=0, lead=0.0):
+    """Approximate time (s) a word is spoken: its place in the line's characters, scaled to the line's length."""
+    txt = VO_TEXT[line]
+    i = -1
+    for _ in range(nth + 1):
+        i = txt.index(word, i + 1)
+    return VO_AT[line] + 0.12 + (VO_DUR[line] - 0.2) * (i / len(txt)) + lead
+
+
+# ------------------------------------------------------------------------------------------ photos
+_photos = {}
+CREDITS = {}
+try:
+    CREDITS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "white_photo_credits.json")))
+except FileNotFoundError:
+    pass
+
+
+def grade(a):
+    x = a / 255.0
+    x = np.clip((x - 0.5) * 1.05 + 0.5, 0, 1)
+    lum = x.mean(-1, keepdims=True)
+    x = x + (1 - lum) * np.array([-0.010, 0.006, 0.014], np.float32) + lum * np.array([0.014, 0.006, -0.012], np.float32)
+    return np.clip(x * 255, 0, 255).astype(np.float32)
+
+
+def ph(name, cover=1.25, size=None):
+    key = (name, size, cover)
+    if key not in _photos:
+        p = Photo(name, cover, size)
+        p.img = grade(p.img)
+        _photos[key] = p
+    return _photos[key]
+
+
+def have(name):
+    return os.path.exists(f"{PHOTO_DIR}/{name}")
+
+
+def backdrop(name, zoom, fx, fy, dark, sigma=9):
+    """Blurred, darkened photo behind a scene (a flat dark ground if the photo is missing)."""
+    if not name or not have(name):
+        f = np.zeros((H, W, 3), np.float32)
+        f[:] = GROUND
+        return f
+    key = ("blur", name, round(zoom, 2), round(fx, 2), round(fy, 2), dark)
+    if key not in _photos:
+        p = ph(name, 1.15).view(zoom, fx, fy)
+        small = cv2.resize(p, (W // 4, H // 4), interpolation=cv2.INTER_AREA)
+        small = cv2.GaussianBlur(small, (0, 0), sigma / 4)
+        _photos[key] = cv2.resize(small, (W, H), interpolation=cv2.INTER_CUBIC) * dark
+    return _photos[key].copy()
+
+
+# ------------------------------------------------------------------------------------------ text pieces
+def fit(txt, fname, size, maxw, tracking=0, floor=30):
+    while size > floor and text_width(txt, fname, size, tracking) > maxw:
+        size -= 2
+    return size
+
+
+def T(dst, txt, fname, size, color, x, y, **kw):
+    return text(dst, txt, fname, size, color, x, y, glow=(9, (0, 0, 0), 0.75), **kw)
+
+
+def chip(dst, label, u, Dd, y=CHIP_Y, delay=0.0, fill=CHIP_FILL):
+    q = out_back(prog(u, delay, delay + 0.4))
+    if q <= 0:
+        return
+    size = fit(label, "black", 38, 940, 2)
+    tw = text_width(label, "black", size, 2) + 64
+    hh = size * 0.98
+    a = 1.0 - clamp(prog(u, Dd - 0.3, Dd))
+    round_rect(dst, 540 - tw / 2 * q, y - hh * q, 540 + tw / 2 * q, y + hh * q, int(hh), fill, a)
+    text(dst, label, "black", size, WHITE, 540, y + size * 0.36, align="center", tracking=2, alpha=min(1, q * 1.2) * a, scale=q)
+
+
+def headline(dst, lines, u, Dd, y0=HEAD_Y0, size=84, delay=0.12, colors=(GOLD, WHITE)):
+    for i, ln in enumerate(lines):
+        s = fit(ln, "serif_x", size, 980, floor=60)
+        p = out_cubic(prog(u, delay + 0.08 * i, delay + 0.55 + 0.08 * i))
+        T(dst, ln, "serif_x", s, colors[min(i, len(colors) - 1)], 540 + (1 - p) * 70, y0 + i * (size + 8), align="center",
+          alpha=p * (1.0 - clamp(prog(u, Dd - 0.3, Dd))))
+
+
+def credit(dst, txt, a=1.0, y=CREDIT_Y):
+    if txt:
+        text(dst, txt, "med", 30, (214, 220, 212), 540, y, align="center", alpha=0.92 * a, glow=(7, (0, 0, 0), 0.8))
+
+
+def cred(key):
+    c = CREDITS.get(key)
+    return f"Photo: {c['artist']}, {c['license']}" if c else ""
+
+
+NODE_LABELS = ["PRESS", "VESSEL", "MALO", "LEES", "OAK"]
+LIT_AT = [5.0, 17.5, 30.0, 40.0, 50.0]
+FILL_DONE = [17.5, 30.0, 40.0, 50.0]
+NODE_GAP = 200
+
+
+def nodes(dst, t, a=1.0):
+    """Five nodes, one per beat: EMPTY at t=0, one lights per beat and the gold line fills toward the next; complete from the oak beat to the end."""
+    xs = [540 + (i - 2) * NODE_GAP for i in range(5)]
+    cv2.line(dst, (int(xs[0]), NODE_Y), (int(xs[-1]), NODE_Y), (120, 124, 116), 4, cv2.LINE_AA)
+    fill_to = xs[0]
+    for i in range(4):
+        if t >= LIT_AT[i]:
+            fill_to = xs[i] + NODE_GAP * clamp(prog(t, FILL_DONE[i] - 0.9, FILL_DONE[i]))
+    if fill_to > xs[0]:
+        cv2.line(dst, (int(xs[0]), NODE_Y), (int(min(fill_to, xs[-1])), NODE_Y), GOLD, 6, cv2.LINE_AA)
+    for i, x in enumerate(xs):
+        q = out_back(prog(t, LIT_AT[i], LIT_AT[i] + 0.35))
+        cv2.circle(dst, (int(x), NODE_Y), 29, (150, 152, 144), 3, cv2.LINE_AA)
+        if q > 0:
+            cv2.circle(dst, (int(x), NODE_Y), max(1, int(29 * q)), GOLD, -1, cv2.LINE_AA)
+            text(dst, str(i + 1), "black", 34, INK, x, NODE_Y + 12, align="center", alpha=min(1, q))
+        lit = t >= LIT_AT[i]
+        text(dst, NODE_LABELS[i], "condb", 32, GOLD if lit else (170, 172, 164), x, NODE_Y + 56, align="center", tracking=2, alpha=1.0)
+
+
+def shade(f, top=0.0, bottom=0.0):
+    a = vgrad(100, 760, top, 0.0) + vgrad(1180, 1700, 0.0, bottom)
+    f *= (1 - a)
+
+
+# ------------------------------------------------------------------------------------------ choice-scene furniture
+def act(t, a, b, e=0.25):
+    return clamp(prog(t, a, a + e)) * (1.0 - clamp(prog(t, b - e, b)))
+
+
+def side_alpha(t, enter, windows):
+    """1 until the narration reaches this scene's comparison; then bright only while its own side is being described."""
+    if t < enter:
+        return 1.0
+    return 0.42 + 0.58 * max([act(t, a, b) for a, b in windows] or [0.0])
+
+
+def panel(f, cx, w, a, y0=PY0, y1=PY1, tint=None, header=None, hcol=WHITE):
+    round_rect(f, cx - w / 2, y0, cx + w / 2, y1, 34, (10, 12, 11), 0.62 * a)
+    if tint:
+        round_rect(f, cx - w / 2, y0, cx + w / 2, y0 + 8, 4, tint, 0.9 * a)
+    if header:
+        text(f, header, "condb", 32, hcol, cx, y0 + 62, align="center", tracking=3, alpha=a)
+
+
+def label(f, cx, y, txt, a, col=WHITE, size=56):
+    s = fit(txt, "cond", size, 440, 1)
+    T(f, txt, "cond", s, col, cx, y, align="center", tracking=1, alpha=a)
+
+
+def pill(f, cx, y, txt, t, t0, col, ink=INK, size=34, a=1.0):
+    q = out_back(prog(t, t0, t0 + 0.35))
+    if q <= 0 or a <= 0.01:
+        return
+    wd = text_width(txt, "condb", size, 2) + 44
+    hh = 27 * q
+    round_rect(f, cx - wd / 2 * q, y + 27 - hh, cx + wd / 2 * q, y + 27 + hh, 27, col, min(1, q) * a)
+    text(f, txt, "condb", size, ink, cx, y + 27 + size * 0.36, align="center", tracking=2, alpha=min(1, q * 1.2) * a, scale=q)
+
+
+def pills(f, cx, items, t, col, y0=1140, step=66, a=1.0, size=34):
+    for k, (txt, t0) in enumerate(items):
+        pill(f, cx, y0 + k * step, txt, t, t0, col, size=size, a=a)
+
+
+def vs(f, t, u, Dd):
+    q = out_back(prog(u, 0.5, 0.9)) * (1.0 - clamp(prog(u, Dd - 0.3, Dd)))
+    if q <= 0:
+        return
+    r = 44 * q
+    cv2.circle(f, (540, 822), int(r), GOLD, -1, cv2.LINE_AA)
+    text(f, "VS", "black", 40, INK, 540, 836, align="center", alpha=min(1, q), scale=q)
+
+
+def choice_frame(t, u, Dd, bg, chip_txt, head, bgkw=None):
+    f = backdrop(bg, **(bgkw or dict(zoom=1.0, fx=0.5, fy=0.5, dark=0.34)))
+    shade(f, top=0.55, bottom=0.78)
+    darken(f, np.full((H, 1, 1), 0.30, np.float32), SHADE)
+    chip(f, chip_txt, u, Dd)
+    headline(f, head, u, Dd)
+    return f
+
+
+# ------------------------------------------------------------------------------------------ scene 1: press
+S1 = SCENES[1][0]
+
+
+def s1_left(f, t, a):
+    cx = COLX[0]
+    t0 = VO_AT["p2"] + 0.1
+    e = in_out_cubic(prog(t, t0, t0 + 3.4))
+    base, rad = 850, 17
+    full_h = 175
+    plate_bot = D.lerp(662, 850 - full_h * 0.46 - 4, e)
+    sy = clamp((base - plate_bot) / full_h, 0.46, 1.0)
+    top = base - full_h * sy
+    round_rect(f, cx - 118, 640, cx + 118, base, 8, (12, 18, 16), 0.85 * a)
+    D.bunch(f, cx, top, rad, a, sy=sy, stem=True)
+    D.steel_body(f, cx - 136, 618, cx - 118, base + 14, 8, a)
+    D.steel_body(f, cx + 118, 618, cx + 136, base + 14, 8, a)
+    D.steel_body(f, cx - 146, base, cx + 146, base + 24, 10, a)
+    D.steel_body(f, cx - 112, plate_bot - 24, cx + 112, plate_bot, 8, a)
+    D.steel_body(f, cx - 12, 590, cx + 12, plate_bot - 22, 4, a)
+    tub_y0, tub_y1 = 905, 990
+    round_rect(f, cx - 104, tub_y0, cx + 104, tub_y1, 16, (230, 236, 232), 0.18 * a)
+    lvl = clamp(prog(t, t0 + 0.6, t0 + 4.0)) * 0.72
+    if lvl > 0:
+        D.grad_poly(f, D.rr_pts(cx - 100, D.lerp(tub_y1 - 4, tub_y0 + 8, lvl), cx + 100, tub_y1 - 4, 12), [(0, D.JUICE), (1, D.JUICE_DEEP)], a)
+        D.ellipse(f, cx, D.lerp(tub_y1 - 4, tub_y0 + 8, lvl), 100, 6, (255, 250, 210), 0.55 * a)
+    if sy < 0.97:
+        for k in range(7):
+            ph_ = (t * 1.3 + k * 0.31) % 1.0
+            dx = (k - 3) * 22
+            D.ellipse(f, cx + dx, base + 28 + ph_ * (tub_y0 + 20 - base - 28), 4, 7, D.JUICE, 0.85 * a * clamp((1 - sy) * 8))
+    round_rect(f, cx - 104, tub_y0, cx + 104, tub_y1, 16, (255, 255, 255), 0.0)
+
+
+def s1_right(f, t, a):
+    cx = COLX[1]
+    t0 = VO_AT["p3"] - 0.05
+    # hopper + drum
+    D.grad_poly(f, [(cx - 100, 700), (cx + 100, 700), (cx + 62, 758), (cx - 62, 758)], [(0, (96, 108, 120)), (1, (60, 70, 80))], a)
+    D.ellipse(f, cx, 700, 100, 10, D.STEEL_LIGHT, 0.7 * a)
+    drum_cy = 814
+    D.ellipse(f, cx, drum_cy, 60, 60, (24, 30, 30), 0.95 * a)
+    spin = 0.0 if t < t0 else (t - t0) * 5.2
+    for k in range(8):
+        ang = spin + k * math.pi / 4
+        stroke_path(f, [(cx + 12 * math.cos(ang), drum_cy + 12 * math.sin(ang)), (cx + 52 * math.cos(ang), drum_cy + 52 * math.sin(ang))], (170, 182, 192), 6, 0.9 * a)
+    D.ellipse(f, cx, drum_cy, 60, 60, D.STEEL_MID, a, thick=8)
+    D.ellipse(f, cx, drum_cy, 10, 10, D.STEEL_LIGHT, a)
+    # the bunch rests in the hopper, drops into the drum, berries fall out, stems are thrown aside
+    drop = clamp(prog(t, t0, t0 + 0.9))
+    if drop < 1.0:
+        by = D.lerp(608, 690, in_out_cubic(drop))
+        D.bunch(f, cx, by, 9, a * (1.0 - clamp(prog(drop, 0.7, 1.0))), sy=1.0, stem=True, sl=0.55)
+    tub_y0, tub_y1 = 905, 1000
+    round_rect(f, cx - 130, tub_y0, cx + 130, tub_y1, 20, (230, 236, 232), 0.18 * a)
+    lv1 = clamp(prog(t, t0 + 1.0, t0 + 2.2)) * 0.40
+    lv2 = clamp(prog(t, t0 + 2.0, t0 + 3.2)) * 0.30
+    y_b = tub_y1 - 5
+    span = y_b - (tub_y0 + 10)
+    y1 = y_b - span * lv1
+    y2 = y1 - span * lv2
+    if lv1 > 0:
+        D.grad_poly(f, D.rr_pts(cx - 126, y1, cx + 126, y_b, 14), [(0, D.JUICE), (1, D.JUICE)], a)
+    if lv2 > 0:
+        D.grad_poly(f, D.rr_pts(cx - 126, y2, cx + 126, y1, 6), [(0, (226, 190, 92)), (1, (214, 176, 78))], a)
+    D.ellipse(f, cx, min(y1, y2) if lv2 > 0 else y1, 126, 6, (255, 250, 210), 0.5 * a)
+    for k in range(14):
+        ts = t0 + 0.9 + k * 0.07
+        p = (t - ts) / 0.55
+        if 0 < p < 1:
+            bx = cx + math.sin(k * 2.3) * 36
+            by = D.lerp(drum_cy + 58, y1 - 4, p * p)
+            D.berry(f, bx, by, 8, a * (1.0 - clamp(prog(p, 0.85, 1.0))))
+    for k in range(5):
+        ts = t0 + 0.8 + k * 0.10
+        p = (t - ts) / 1.1
+        if 0 < p < 1:
+            sx = cx + 66 + p * 140
+            sy_ = drum_cy - 30 + p * 30 - math.sin(p * math.pi) * 60 + p * p * 120
+            ang = (k * 0.9 + p * 7)
+            stroke_path(f, [(sx - 20 * math.cos(ang), sy_ - 20 * math.sin(ang)), (sx + 20 * math.cos(ang), sy_ + 20 * math.sin(ang))], (112, 84, 50), 6, a * (1.0 - clamp(prog(p, 0.7, 1.0))))
+
+
+def mix_(a, b, p):
+    return D.mix(a, b, p)
+
+
+def scene1(t):
+    u, Dd = t - S1, SCENES[1][1] - SCENES[1][0]
+    f = choice_frame(t, u, Dd, "wm_crusher.jpg", "1 · THE PRESS", ["Whole bunch,", "or destem & crush?"],
+                     dict(zoom=1.0, fx=0.5, fy=0.5, dark=0.44))
+    aL = side_alpha(t, VO_AT["p2"] - 0.2, [(VO_AT["p2"] - 0.1, VO_AT["p3"] - 0.2)])
+    aR = side_alpha(t, VO_AT["p2"] - 0.2, [(VO_AT["p3"] - 0.1, SCENES[1][1])])
+    pa = clamp(prog(u, 0.55, 1.0)) * (1.0 - clamp(prog(u, Dd - 0.3, Dd)))
+    for i, (cx, al, hdr, hc, tint) in enumerate(((COLX[0], aL, "GENTLE", FRESH, FRESH), (COLX[1], aR, "MORE EXTRACTION", RICH, RICH))):
+        panel(f, cx, 470, pa * al, header=hdr, hcol=hc, tint=tint)
+    s1_left(f, t, pa * aL)
+    s1_right(f, t, pa * aR)
+    label(f, COLX[0], 1060, "WHOLE BUNCH", pa * aL)
+    label(f, COLX[1], 1060, "DESTEM + CRUSH", pa * aR)
+    fo = 1.0 - clamp(prog(u, Dd - 0.3, Dd))
+    pills(f, COLX[0], [("LOW TANNIN", wt("p2", "tannin", lead=-0.15)), ("LITTLE OXYGEN", wt("p2", "oxygen", lead=-0.1)),
+                       ("HAND-PICKED ONLY", wt("p2", "Hand-picked", lead=-0.1))], t, FRESH, a=fo)
+    pills(f, COLX[1], [("FREE-RUN: LIGHT", wt("p3", "free-run", lead=-0.1)), ("PRESS JUICE: BODY", wt("p3", "press", lead=-0.1)),
+                       ("BUT MORE TANNIN", wt("p3", "tannin", lead=-0.1))], t, RICH, a=fo)
+    vs(f, t, u, Dd)
+    credit(f, cred("wm_crusher.jpg"), a=0.85 * fo)
+    return f
+
+
+# ------------------------------------------------------------------------------------------ scene 2: vessel
+S2 = SCENES[2][0]
+
+
+def aroma(f, cx, y_top, t, a, n=16):
+    cols = [(188, 232, 120), (244, 228, 130), (255, 170, 150), (196, 236, 190)]
+    for k in range(n):
+        ph_ = (t * 0.33 + k * 0.137) % 1.0
+        x = cx + math.sin(k * 1.9 + t * 1.3) * (30 + 40 * ph_) + (k % 5 - 2) * 14
+        y = y_top - ph_ * 70
+        D.glow_dot(f, x, y, 5.5, cols[k % 4], a * math.sin(math.pi * ph_) ** 0.7)
+
+
+def s2_left(f, t, a):
+    cx = COLX[0]
+    D.tank(f, cx, 650, 905, 190, 0.80, [(0, D.WINE_PALE), (1, D.JUICE)], t, a, cold=1.0, bubble_rate=1.5)
+    D.thermometer(f, cx + 128, 655, 850, 0.20, (120, 210, 255), a)
+    T(f, "15°C", "cond", 62, (150, 220, 255), cx, 965, align="center", alpha=a, tracking=1)
+    on = clamp(prog(t, VO_AT["f2"] + 1.0, VO_AT["f2"] + 1.8))
+    aroma(f, cx, 650, t, a * (0.35 + 0.65 * on))
+
+
+def s2_right(f, t, a):
+    cx = COLX[1]
+    w = clamp(prog(t, VO_AT["f3"], VO_AT["f3"] + 0.8))
+    D.barrel(f, cx, 770, 250, 290, [(0, (240, 206, 112)), (1, (200, 150, 62))], D.OAK, a, level=0.78, t=t, wave=w)
+    D.thermometer(f, cx + 150, 655, 850, 0.50, (255, 176, 90), a)
+    T(f, "17–25°C", "cond", 62, (255, 196, 120), cx, 965, align="center", alpha=a, tracking=1)
+    for k in range(6):
+        ph_ = (t * 0.25 + k * 0.17) % 1.0
+        D.ellipse(f, cx - 70 + k * 28, 880 - ph_ * 180, 4, 4, (255, 255, 235), 0.4 * a * math.sin(math.pi * ph_))
+
+
+def scene2(t):
+    u, Dd = t - S2, SCENES[2][1] - SCENES[2][0]
+    f = choice_frame(t, u, Dd, "wm_steel_wood.jpg", "2 · THE VESSEL", ["Cool steel", "or barrel?"], dict(zoom=1.0, fx=0.5, fy=0.5, dark=0.44))
+    aL = side_alpha(t, VO_AT["f2"] - 0.2, [(VO_AT["f2"] - 0.1, VO_AT["f3"] - 0.2)])
+    aR = side_alpha(t, VO_AT["f2"] - 0.2, [(VO_AT["f3"] - 0.1, SCENES[2][1])])
+    pa = clamp(prog(u, 0.55, 1.0)) * (1.0 - clamp(prog(u, Dd - 0.3, Dd)))
+    panel(f, COLX[0], 470, pa * aL, header="FRESH & FRUITY", hcol=FRESH, tint=FRESH)
+    panel(f, COLX[1], 470, pa * aR, header="RICH & TEXTURED", hcol=RICH, tint=RICH)
+    s2_left(f, t, pa * aL)
+    s2_right(f, t, pa * aR)
+    label(f, COLX[0], 1060, "STAINLESS STEEL", pa * aL)
+    label(f, COLX[1], 1060, "OAK BARREL", pa * aR)
+    fo = 1.0 - clamp(prog(u, Dd - 0.3, Dd))
+    pills(f, COLX[0], [("ABOUT 15°C", wt("f2", "fifteen", lead=-0.2)), ("SAUVIGNON BLANC", wt("f2", "Sauvignon", lead=-0.3)),
+                       ("FRUITY & FLORAL", wt("f2", "fresh", lead=-0.2))], t, FRESH, a=fo)
+    pills(f, COLX[1], [("FULLER BODY", wt("f3", "body", lead=-0.1)), ("MORE TEXTURE", wt("f3", "texture", lead=-0.1)),
+                       ("OAK BLENDS IN", wt("f3", "oak", lead=-0.1))], t, RICH, a=fo)
+    vs(f, t, u, Dd)
+    credit(f, cred("wm_steel_wood.jpg"), a=0.85 * fo)
+    return f
+
+
+# ------------------------------------------------------------------------------------------ scene 3: malolactic
+S3 = SCENES[3][0]
+_PTS = D.rng_pts(13, 7)
+
+
+def beaker(f, cx, a):
+    round_rect(f, cx - 124, 612, cx + 124, 912, 22, (236, 242, 240), 0.14 * a)
+    D.grad_poly(f, D.rr_pts(cx - 118, 690, cx + 118, 906, 18), [(0, (226, 232, 150)), (1, (214, 190, 96))], 0.30 * a)
+    stroke_path(f, D.rr_pts(cx - 124, 612, cx + 124, 912, 22) + [D.rr_pts(cx - 124, 612, cx + 124, 912, 22)[0]], (236, 242, 240), 3, 0.65 * a)
+    D.ellipse(f, cx, 690, 118, 6, (255, 252, 220), 0.40 * a)
+
+
+def gauge(f, x, frac, a, col):
+    round_rect(f, x - 15, 640, x + 15, 890, 15, (236, 242, 240), 0.20 * a)
+    top = D.lerp(886, 646, frac)
+    round_rect(f, x - 11, top, x + 11, 886, 11, col, a)
+    text(f, "ACID", "condb", 30, (236, 242, 240), x, 625, align="center", tracking=2, alpha=0.9 * a)
+
+
+def s3_side(f, t, a, cx, morph, acid, bubbles):
+    beaker(f, cx, a)
+    for k, (rx, ry, ph_, sp) in enumerate(_PTS):
+        px = cx - 84 + rx * 168 + math.sin(t * (0.7 + sp * 0.6) + ph_ * 6) * 14
+        py = 730 + ry * 150 + math.cos(t * (0.6 + sp * 0.5) + ph_ * 5) * 12
+        col = D.mix((196, 224, 72), (250, 234, 196), morph)
+        pts = D.poly_morph(px, py, 17 - 2 * morph, morph, ph_ * 6 + t * (0.5 + sp * 0.4))
+        D.fill_poly(f, pts, col, 0.95 * a)
+        D.fill_poly(f, [(px + (x - px) * 0.55 - 2, py + (y - py) * 0.55 - 3) for x, y in pts], (255, 255, 240), 0.22 * a)
+    if bubbles > 0:
+        for k in range(10):
+            ph_ = (t * 0.45 + k * 0.211) % 1.0
+            D.ellipse(f, cx - 90 + ((k * 0.618) % 1.0) * 180, 880 - ph_ * 250, 4 + k % 3, 4 + k % 3, (255, 255, 245), 0.7 * a * bubbles * math.sin(math.pi * ph_) ** 0.5)
+    gauge(f, cx + 172, acid, a, D.mix((186, 214, 80), (240, 226, 190), 1 - acid / 0.85))
+
+
+def scene3(t):
+    u, Dd = t - S3, SCENES[3][1] - SCENES[3][0]
+    f = choice_frame(t, u, Dd, None, "3 · MALOLACTIC CONVERSION", ["Malo,", "or no malo?"])
+    aL = side_alpha(t, VO_AT["m2"] - 0.2, [(VO_AT["m3"] - 0.1, SCENES[3][1])])
+    aR = side_alpha(t, VO_AT["m2"] - 0.2, [(VO_AT["m2"] - 0.1, SCENES[3][1])])
+    pa = clamp(prog(u, 0.55, 1.0)) * (1.0 - clamp(prog(u, Dd - 0.3, Dd)))
+    panel(f, COLX[0], 470, pa * aL, header="SHARP MALIC ACID", hcol=FRESH, tint=FRESH)
+    panel(f, COLX[1], 470, pa * aR, header="SOFT LACTIC ACID", hcol=RICH, tint=RICH)
+    m0 = VO_AT["m2"] + 0.3
+    p = in_out_cubic(prog(t, m0, m0 + 2.6))
+    s3_side(f, t, pa * aL, COLX[0] - 30, 0.0, 0.85, 0.0)
+    s3_side(f, t, pa * aR, COLX[1] - 30, p, D.lerp(0.85, 0.45, p), 1.0 if 0.02 < p < 0.98 else 0.0)
+    label(f, COLX[0], 1060, "NO MALO", pa * aL)
+    label(f, COLX[1], 1060, "MALO", pa * aR)
+    fo = 1.0 - clamp(prog(u, Dd - 0.3, Dd))
+    pills(f, COLX[1], [("LOWER ACIDITY", wt("m2", "acidity", lead=-0.1)), ("CREAMY", wt("m2", "creamy", lead=-0.2)),
+                       ("CHARDONNAY: OFTEN", wt("m3", "Chardonnay", lead=-0.1))], t, RICH, a=fo)
+    pills(f, COLX[0], [("RIESLING: NO", wt("m3", "Riesling", lead=-0.1)), ("AROMAS KEPT", wt("m3", "Riesling", lead=0.5)),
+                       ("ACIDITY STAYS HIGH", wt("m3", "no", lead=0.2))], t, FRESH, a=fo)
+    vs(f, t, u, Dd)
+    return f
+
+
+# ------------------------------------------------------------------------------------------ scene 4: lees
+S4 = SCENES[4][0]
+
+
+def s4_left(f, t, a):
+    cx = COLX[0] - 40
+    rk = clamp(prog(t, VO_AT["l3"] + 0.3, VO_AT["l3"] + 1.8))
+    D.tank(f, cx, 650, 905, 190, 0.80 - 0.26 * rk, [(0, (236, 240, 168)), (1, (226, 214, 128))], t, a, bubbles=False, jacket=False)
+    sed_h = 34
+    D.grad_poly(f, D.rr_pts(cx - 90, 889 - sed_h, cx + 90, 889, 8), [(0, (182, 142, 80)), (1, (120, 88, 46))], a)
+    vx = cx + 175
+    round_rect(f, vx - 34, 760, vx + 34, 905, 14, (236, 242, 240), 0.16 * a)
+    if rk > 0:
+        top = D.lerp(900, 790, rk)
+        D.grad_poly(f, D.rr_pts(vx - 30, top, vx + 30, 900, 10), [(0, (240, 244, 176)), (1, (226, 216, 134))], a)
+        stroke_path(f, [(cx + 96, 690), (cx + 135, 650), (vx, 650), (vx, 800)], (200, 210, 214), 8, a * min(1.0, rk * 4))
+        for k in range(4):
+            q = (t * 1.4 + k * 0.25) % 1.0
+            D.ellipse(f, vx, 660 + q * 120, 4, 6, (240, 244, 176), 0.9 * a * rk)
+
+
+def s4_right(f, t, a):
+    cx = COLX[1]
+    st = clamp(prog(t, wt("l2", "Stirring", lead=-0.2), wt("l2", "Stirring", lead=0.4)))
+    D.barrel(f, cx, 770, 250, 290, [(0, (232, 206, 130)), (1, (196, 150, 70))], D.OAK, a, level=0.80, t=t, wave=0.0)
+    for k in range(46):
+        r0, r1, r2, r3 = np.random.default_rng(k + 11).random(4)
+        spd = 0.5 + st * 2.6
+        ang = r0 * 6.283 + t * spd * (0.6 + r1)
+        rr_ = (0.25 + 0.75 * r2) * (1.0 if k % 3 else 0.8)
+        px = cx + math.cos(ang) * 66 * rr_
+        py = 800 + r3 * 70 - 35 + math.sin(ang) * 22 * rr_ + (1 - st) * 52 * (r3)
+        D.glow_dot(f, px, py, 3.2 + (k % 3), D.LEES_COL, a * 0.9, glow=1.7)
+    sx = cx + math.sin(t * 3.2) * 52 * st
+    stroke_path(f, [(cx + 8, 612), (sx, 760)], (214, 220, 224), 9, a)
+    D.ellipse(f, sx, 764, 12, 8, (214, 220, 224), a)
+
+
+def scene4(t):
+    u, Dd = t - S4, SCENES[4][1] - SCENES[4][0]
+    f = choice_frame(t, u, Dd, "sa_boschendal_cellar.jpg", "4 · THE LEES", ["Stay on the lees,", "or rack them off?"], dict(zoom=1.0, fx=0.5, fy=0.55, dark=0.44))
+    aL = side_alpha(t, VO_AT["l2"] - 0.2, [(VO_AT["l3"] - 0.1, SCENES[4][1])])
+    aR = side_alpha(t, VO_AT["l2"] - 0.2, [(VO_AT["l2"] - 0.1, VO_AT["l3"] - 0.2)])
+    pa = clamp(prog(u, 0.55, 1.0)) * (1.0 - clamp(prog(u, Dd - 0.3, Dd)))
+    panel(f, COLX[0], 470, pa * aL, header="CRISP & CLEAN", hcol=FRESH, tint=FRESH)
+    panel(f, COLX[1], 470, pa * aR, header="BODY & TEXTURE", hcol=RICH, tint=RICH)
+    s4_left(f, t, pa * aL)
+    s4_right(f, t, pa * aR)
+    label(f, COLX[0], 1060, "RACKED OFF", pa * aL)
+    label(f, COLX[1], 1060, "ON THE LEES", pa * aR)
+    fo = 1.0 - clamp(prog(u, Dd - 0.3, Dd))
+    pills(f, COLX[1], [("MORE BODY", wt("l2", "body", lead=-0.1)), ("BREAD & BISCUIT", wt("l2", "bready", lead=-0.1)),
+                       ("BÂTONNAGE: MORE", wt("l2", "bâtonnage", lead=-0.1))], t, RICH, a=fo)
+    pills(f, COLX[0], [("CRISP, CLEAN FRUIT", wt("l3", "crisp", lead=-0.1)), ("LESS TEXTURE", wt("l3", "clean", lead=0.1))], t, FRESH, a=fo)
+    vs(f, t, u, Dd)
+    credit(f, cred("sa_boschendal_cellar.jpg"), a=0.85 * fo)
+    return f
+
+
+# ------------------------------------------------------------------------------------------ scene 5: oak
+S5 = SCENES[5][0]
+OX = (190, 540, 890)
+
+
+def scene5(t):
+    u, Dd = t - S5, SCENES[5][1] - SCENES[5][0]
+    f = choice_frame(t, u, Dd, "sa_boschendal_cellar.jpg", "5 · THE OAK", ["New, old,", "or none?"], dict(zoom=1.35, fx=0.30, fy=0.50, dark=0.44))
+    wo = VO_AT["o2"]
+    aN = side_alpha(t, wo - 0.2, [(wt("o1", "none", lead=-0.2), wo - 0.1), (wt("o3", "Staves", lead=-0.3), SCENES[5][1])])
+    aW = side_alpha(t, wo - 0.2, [(wt("o2", "Old", lead=-0.2), wo + 4.0)])
+    aV = side_alpha(t, wo - 0.2, [(wo - 0.1, wt("o2", "Old", lead=-0.2))])
+    pa = clamp(prog(u, 0.55, 1.0)) * (1.0 - clamp(prog(u, Dd - 0.3, Dd)))
+    hdrs = (("NO OAK", FRESH), ("OLD OAK", (214, 196, 160)), ("NEW OAK", RICH))
+    als = (aN, aW, aV)
+    for cx, al, (h_, c_) in zip(OX, als, hdrs):
+        panel(f, cx, 320, pa * al, header=h_, hcol=c_, tint=c_)
+    D.tank(f, OX[0], 690, 905, 140, 0.80, [(0, D.WINE_PALE), (1, D.JUICE)], t, pa * aN, bubbles=False, jacket=False)
+    D.barrel(f, OX[1], 790, 200, 232, [(0, (232, 206, 130)), (1, (200, 160, 80))], D.OAK_OLD, pa * aW, level=0.80, t=t)
+    D.barrel(f, OX[2], 790, 200, 232, [(0, (240, 206, 112)), (1, (206, 152, 62))], (208, 128, 52), pa * aV, level=0.80, t=t)
+    T(f, "225 L", "cond", 56, (255, 214, 150), OX[2], 965, align="center", alpha=pa * aV, tracking=1)
+    fo = 1.0 - clamp(prog(u, Dd - 0.3, Dd))
+    pills(f, OX[0], [("STAYS FRESH", wt("o1", "none", lead=0.0)), ("FRUIT FORWARD", wt("o1", "none", lead=0.5))], t, FRESH, y0=1125, step=60, size=32, a=fo)
+    pills(f, OX[1], [("TEXTURE", wt("o2", "texture", lead=-0.1)), ("LESS FLAVOR", wt("o2", "Old", lead=0.2))], t, (214, 196, 160), y0=1125, step=60, size=32, a=fo)
+    pills(f, OX[2], [("VANILLA", wt("o2", "vanilla", lead=-0.1)), ("CLOVE", wt("o2", "clove", lead=-0.1))], t, RICH, y0=1125, step=60, size=32, a=fo)
+    q = out_back(prog(t, wt("o3", "Staves", lead=-0.2), wt("o3", "Staves", lead=0.3)))
+    if q > 0:
+        round_rect(f, 80, 1282 + 40 * (1 - q), 1000, 1366, 40, (10, 12, 11), 0.78 * min(1, q) * fo)
+        round_rect(f, 80, 1282 + 40 * (1 - q), 92, 1366, 6, GOLD, min(1, q) * fo)
+        text(f, "BUDGET SHORTCUT: STAVES & CHIPS IN STEEL", "condb", 36, GOLD, 540, 1336, align="center", tracking=2, alpha=min(1, q) * fo)
+    credit(f, cred("sa_boschendal_cellar.jpg"), a=0.85 * fo)
+    return f
+
+
+# ------------------------------------------------------------------------------------------ hook (frame 0 = last frame)
+HOOK_PHOTO = "wm_steel_wood.jpg"
+
+
+def hook_layers(f, t, a=1.0):
+    """Two glasses, one title: complete on frame 0. The only motion (highlight, bubbles) repeats every 2 s, so the last frame equals the first."""
+    ph_ = (t % 2.0) / 2.0
+    for cx, col, lv in ((330, (214, 232, 150), 0.62), (750, (238, 188, 80), 0.62)):
+        glass(f, cx, 1160, 540, col, lv, t, a)
+        for k in range(7):
+            q = (ph_ + k * 0.143) % 1.0
+            D.ellipse(f, cx + math.sin(k * 2.1) * 44, 880 - q * 130, 3.5, 3.5, (255, 255, 240), 0.55 * a * math.sin(math.pi * q))
+    T(f, "LEAN & AROMATIC", "condb", 36, (200, 236, 170), 330, 1226, align="center", tracking=3, alpha=a)
+    T(f, "RICH & CREAMY", "condb", 36, (246, 208, 120), 750, 1226, align="center", tracking=3, alpha=a)
+    chip(f, "HOW WHITE WINE GETS ITS STYLE", 9.0, 99.0)
+    T(f, "SAME GRAPE.", "serif_x", 104, GOLD, 540, 340, align="center", alpha=a)
+    T(f, "DIFFERENT WINE.", "serif_x", 104, WHITE, 540, 452, align="center", alpha=a)
+    T(f, "FIVE CHOICES DECIDE THE STYLE", "med", 44, WHITE, 540, 1310, align="center", alpha=a)
+
+
+glass = D.glass
+
+
+def hook_base():
+    if have(HOOK_PHOTO):
+        f = ph(HOOK_PHOTO, 1.3).view(1.20, 0.42, 0.50).copy()
+    else:
+        f = np.zeros((H, W, 3), np.float32)
+        f[:] = GROUND
+    f *= 0.46
+    a = vgrad(250, 900, 0.55, 0.0) + vgrad(1150, 1500, 0.0, 0.6)
+    f *= (1 - a)
+    return f
+
+
+def scene0(t):
+    f = hook_base()
+    hook_layers(f, t)
+    credit(f, cred(HOOK_PHOTO), a=0.85)
+    return f
+
+
+# ------------------------------------------------------------------------------------------ recap
+R0 = SCENES[6][0]
+ROWS = [("PRESS", "Crushed fruit", "Whole-bunch option"), ("VESSEL", "Cool steel, 12–16°C", "Barrel, 17–25°C"), ("MALO", "No malo", "Malo, full or partial"),
+        ("LEES", "Lees, 2–3 months", "Lees ageing + stirring"), ("OAK", "No oak", "French oak barrels")]
+
+
+def scene6(t):
+    f = hook_base()
+    fade_table = 1.0 - clamp(prog(t, FOLLOW_AT - 0.3, FOLLOW_AT))
+    hook_a = clamp(prog(t, R0 + 9.1, R0 + 9.8))
+    dark = 0.55 * (1.0 - hook_a)
+    darken(f, np.full((H, 1, 1), dark, np.float32), SHADE)
+    a0 = clamp(prog(t, R0, R0 + 0.35)) * fade_table
+    if a0 > 0:
+        chip(f, "THE CHOICES, STACKED", 9.0, 99.0)
+        for cx, col, lv, ttl, sub_, tc in ((COLX[0], (214, 232, 150), 0.6, "LEAN & AROMATIC", "MARLBOROUGH SAUV BLANC", FRESH),
+                                           (COLX[1], (238, 188, 80), 0.6, "RICH & CREAMY", "PREMIUM CHARDONNAY", RICH)):
+            glass(f, cx, 540, 250, col, lv, t, a0)
+            T(f, ttl, "cond", 52, tc, cx, 610, align="center", tracking=1, alpha=a0)
+            T(f, sub_, "condb", 30, MUTED, cx, 650, align="center", tracking=2, alpha=a0)
+        for i, (lab, lt, rt) in enumerate(ROWS):
+            y = 700 + i * 104
+            t0 = R0 + 0.9 + i * 0.75
+            q = out_cubic(prog(t, t0, t0 + 0.5))
+            if q <= 0:
+                continue
+            aa = q * fade_table
+            text(f, f"{i + 1} · {lab}", "condb", 30, GOLD, 540, y + 24, align="center", tracking=3, alpha=aa)
+            for cx, txt, col in ((COLX[0], lt, FRESH), (COLX[1], rt, RICH)):
+                x0 = cx - 235 + (-1 if cx < 540 else 1) * (1 - q) * 80
+                round_rect(f, x0, y + 36, x0 + 470, y + 92, 28, (10, 12, 11), 0.66 * aa)
+                round_rect(f, x0, y + 36, x0 + 10, y + 92, 5, col, aa)
+                s = fit(txt, "med", 38, 410, floor=30)
+                text(f, txt, "med", s, WHITE, x0 + 245, y + 76, align="center", alpha=aa)
+        qa = out_back(prog(t, wt("r2", "skin", lead=-0.2), wt("r2", "skin", lead=0.3)))
+        if qa > 0:
+            lab = "+ SKIN CONTACT  + YEAST  + SOLIDS"
+            wd = text_width(lab, "condb", 36, 2) + 60
+            round_rect(f, 540 - wd / 2 * qa, 1290 - 34 * qa, 540 + wd / 2 * qa, 1290 + 34 * qa, 34, GOLD, min(1, qa) * fade_table)
+            text(f, lab, "condb", 36, INK, 540, 1303, align="center", tracking=2, alpha=min(1, qa) * fade_table, scale=qa)
+    fa = clamp(prog(t, FOLLOW_AT, FOLLOW_AT + 0.4)) * (1.0 - clamp(prog(t, R0 + 9.1, R0 + 9.6)))
+    if fa > 0:
+        q = out_back(prog(t, FOLLOW_AT, FOLLOW_AT + 0.5))
+        round_rect(f, 540 - 250 * q, 880 - 78 * q, 540 + 250 * q, 880 + 78 * q, 78, GOLD, fa)
+        text(f, "FOLLOW", "cond", 110, INK, 540, 918, align="center", tracking=4, alpha=fa * min(1, q * 1.2), scale=q)
+        T(f, "for The Field Guide", "med", 52, WHITE, 540, 1030, align="center", alpha=fa)
+    if hook_a > 0:
+        hook_layers(f, t, hook_a)
+        credit(f, cred(HOOK_PHOTO), a=0.85 * hook_a)
+    return f
+
+
+# ------------------------------------------------------------------------------------------ captions: the full script, in a block of its own
+CAP_SIZE, CAP_W, CAP_LEAD = 44, 830, 52
+_caps = []
+
+
+def _wrap(txt):
+    lines, cur = [], ""
+    for w in txt.split():
+        c = (cur + " " + w).strip()
+        if cur and text_width(c, "med", CAP_SIZE) > CAP_W:
+            lines.append(cur)
+            cur = w
+        else:
+            cur = c
+    lines.append(cur)
+    if len(lines) == 2:
+        w = txt.split()
+        i = min(range(1, len(w)), key=lambda k: max(text_width(" ".join(w[:k]), "med", CAP_SIZE), text_width(" ".join(w[k:]), "med", CAP_SIZE)))
+        lines = [" ".join(w[:i]), " ".join(w[i:])]
+    return lines
+
+
+def _fit_cards(txt):
+    if len(_wrap(txt)) <= 2:
+        return [txt]
+    w = txt.split()
+    best = min(range(1, len(w)), key=lambda i: abs(len(" ".join(w[:i])) - len(" ".join(w[i:]))))
+    return _fit_cards(" ".join(w[:best])) + _fit_cards(" ".join(w[best:]))
+
+
+def build_captions():
+    import re
+    out = []
+    for lid in VO_ORDER:
+        txt, at, dur = VO_TEXT[lid], VO_AT[lid], VO_DUR[lid]
+        segs = re.split(r"(?<=[,.:;!?])\s+", txt.strip())
+        cards, cur = [], ""
+        for sg in segs:
+            cand = (cur + " " + sg).strip()
+            if cur and (len(_wrap(cand)) > 2 or cur[-1] in ".!?"):
+                cards.append(cur)
+                cur = sg
+            else:
+                cur = cand
+        cards.append(cur)
+        cards = [c for cc in cards for c in _fit_cards(cc)]
+        tot = sum(len(c) for c in cards)
+        s0, s1 = 0.03, max(0.2, dur - 0.10)
+        bounds, acc = [0.0], 0
+        for c in cards[:-1]:
+            acc += len(c)
+            r = s0 + (acc / tot) * (s1 - s0)
+            near = [pc for pc, pl in VO_PAUSES[lid] if abs(pc - r) < 0.5]
+            if near:
+                r = min(near, key=lambda pc: abs(pc - r))
+            bounds.append(max(r, bounds[-1] + 0.25))
+        bounds.append(dur + 0.30)
+        for c, a, b in zip(cards, bounds[:-1], bounds[1:]):
+            out.append((at + a - (0.05 if a == 0.0 else 0.0), at + b, c))
+    return out
+
+
+def draw_captions(f, t):
+    if not _caps:
+        _caps.extend(build_captions())
+    for t0, t1, c in _caps:
+        if t0 <= t < t1:
+            a = clamp(prog(t, t0, t0 + 0.12))
+            lines = _wrap(c)
+            n = len(lines)
+            base = 1456 - (n - 1) * CAP_LEAD / 2 + 14
+            wd = max(text_width(ln, "med", CAP_SIZE) for ln in lines) + 64
+            top, bot = base - CAP_SIZE - 20, base + (n - 1) * CAP_LEAD + 22
+            round_rect(f, 540 - wd / 2, top, 540 + wd / 2, bot, 30, (4, 8, 6), 0.62 * a)
+            for i, ln in enumerate(lines):
+                T(f, ln, "med", CAP_SIZE, WHITE, 540, base - 8 + i * CAP_LEAD, align="center", alpha=a)
+            return
+
+
+# ------------------------------------------------------------------------------------------ driver
+FUNCS = [scene0, scene1, scene2, scene3, scene4, scene5, scene6]
+
+
+def scene_of(t):
+    for i, (a, b) in enumerate(SCENES):
+        if t < b - 1e-9:
+            return i
+    return len(SCENES) - 1
+
+
+def frame_at(fi):
+    t = fi / FPS
+    f = FUNCS[scene_of(t)](t)
+    draw_captions(f, t)
+    nodes(f, t)
+    return finish(f, fi)
+
+
+def render(out, idx):
+    a, b = SCENES[idx]
+    f0, f1 = int(round(a * FPS)), int(round(b * FPS))
+    tmp = out.replace(".mp4", ".part.mp4")
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+           "-c:v", "libx264", "-crf", "17", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-g", "30", "-an", tmp]
+    p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    for fi in range(f0, f1):
+        p.stdin.write(frame_at(fi).tobytes())
+    p.stdin.close()
+    if p.wait() == 0:
+        os.rename(tmp, out)
+        print("scene", idx, "frames", f1 - f0, "->", out)
+    else:
+        raise SystemExit("ffmpeg failed")
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "--preview":
+        import time
+        outdir = sys.argv[3] if len(sys.argv) > 3 else "/home/claude/wm/prev"
+        os.makedirs(outdir, exist_ok=True)
+        for s in sys.argv[2].split(","):
+            tt = float(s)
+            t0 = time.time()
+            im = frame_at(int(round(tt * FPS)))
+            Image.fromarray(im).save(f"{outdir}/t{tt:06.2f}.png")
+            print(f"t={tt:6.2f}  {time.time() - t0:.2f}s")
+    elif sys.argv[1] == "--render":
+        render(sys.argv[2], int(sys.argv[3]))

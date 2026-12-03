@@ -1,0 +1,27 @@
+# Caption: White winemaking explainer Reel (70 s)
+
+**Same grape. Different wine.** Five winemaker choices decide whether a white wine is lean and aromatic or rich and creamy:
+
+1. **The press.** Whole bunches press gently (low tannin, little oxygen, hand-picked fruit only). Destem and crush gives free-run juice, then press juice with more body and more tannin.
+2. **The vessel.** Cool stainless steel, about 15°C, keeps fresh fruit aromas (think Sauvignon Blanc). Oak barrels, a bit warmer, add body and texture and blend the oak in.
+3. **Malolactic conversion.** Malic acid becomes softer lactic acid: lower acidity, a creamier wine. Riesling skips it, Chardonnay often goes through.
+4. **The lees.** Stay on the spent yeast for body and a bready note (stirring them, bâtonnage, adds more), or rack them off for crisp, clean fruit.
+5. **The oak.** None, old or new: new oak adds vanilla and clove, old barrels add texture. Staves and chips are the budget shortcut.
+
+And that's before skin contact, yeast and solids. Stack the choices one way and you get lean and aromatic; the other way, rich and creamy.
+
+Follow for The Field Guide.
+
+#WSET #WineEducation #Winemaking #WhiteWine #WineStudy
+
+Sources: WSET Diploma D1 ch. 16 (pp. 180-187), ch. 14 (pp. 148-149), ch. 21; D3 pp. 44, 534, 568-569.
+Photos: Lyn Gateley (CC BY 2.0), Fabio Ingrosso (CC BY 2.0), South African Tourism (CC BY 2.0), via Wikimedia Commons.
+
+---
+## Notes for Steve (not for posting)
+- **Voice:** Kokoro af_heart, American. Sound only measured (-14.0 LUFS, true peak under -1.5 dBTP), not listened to.
+- **Type:** all on-screen text 30 px or larger at 1080 wide; checked at phone width. Captions cover the full script and sit clear of the graphics.
+- **Fact boundaries:** "about 15°C" and "17-25°C" are D1 p. 185 (esters kept cool; warmer when fruit aromas are not the aim); recap rows lean on D3 p. 568-569 (Marlborough Sauvignon Blanc: steel, no malo, 2-3 months on lees, no oak) and D1 ch. 16/21 plus D3 p. 534 (premium Chardonnay: whole-bunch option, barrel fermentation, malo full or partial, lees ageing and stirring, French oak).
+- **Simplification flagged:** the left/right "fresh vs rich" split is a teaching shorthand. Whole-bunch pressing is about gentleness, not richness, so scene 1 uses its own headers ("Gentle" / "More extraction").
+- **Photo credit to verify:** the Boschendal cellar photo is credited "South African Tourism, CC BY 2.0" from the earlier Field Guide credits; the Commons file page was not re-checked.
+- **Not run:** the four-designer and Social Pass reviews.
