@@ -66,6 +66,26 @@ def trim(x, sr, thr=0.012, keep_head=0.03, keep_tail=0.12):
     return x[max(0, idx[0] - int(keep_head * sr)):min(len(x), idx[-1] + int(keep_tail * sr))]
 
 
+def clean_tail(x, sr, frac=0.10, keep=0.03):
+    """Cut trailing artifacts (a stray schwa or hiss after the last word): end at the last 10 ms frame above frac x peak rms."""
+    h = int(0.01 * sr)
+    r = np.array([np.sqrt(np.mean(x[i:i + h] ** 2)) for i in range(0, len(x) - h, h)])
+    idx = np.where(r >= frac * r.max())[0]
+    return x[:min(len(x), (idx[-1] + 1) * h + int(keep * sr))]
+
+
+TAIL_CLEAN = {"o1": 0.25, "r3": "dip"}
+
+
+def cut_at_dip(x, sr, frac=0.15, keep=0.012):
+    """End the clip at the first dip below frac x peak rms after the loudest point (before a stray schwa)."""
+    h = int(0.01 * sr)
+    r = np.array([np.sqrt(np.mean(x[i:i + h] ** 2)) for i in range(0, len(x) - h, h)])
+    p = int(np.argmax(r))
+    j = p + int(np.argmax(r[p:] < frac * r.max()))
+    return x[:(j + 1) * h + int(keep * sr)]
+
+
 def pauses(x, sr, min_len=0.09):
     """Silent gaps inside the clip (centre, length) in seconds: the captions snap their breaks to these."""
     env = np.convolve(np.abs(x), np.ones(int(0.02 * sr)) / int(0.02 * sr), "same")
@@ -114,6 +134,8 @@ def main(outdir, voice="af_nova+af_heart", lang="en-us"):
             for n_i, (p, q) in enumerate(zip(pieces, phs)):
                 s, sr = k.create(q, voice=voice, speed=speed, lang=lang, is_phonemes=True)
                 x = trim(np.asarray(s, np.float64), sr).copy()
+                if lid in TAIL_CLEAN and n_i == len(pieces) - 1:
+                    x = (cut_at_dip(x, sr) if TAIL_CLEAN[lid] == "dip" else clean_tail(x, sr, TAIL_CLEAN[lid])).copy()
                 f_n = int(fade * sr)
                 x[:f_n] *= np.linspace(0, 1, f_n)
                 x[-f_n:] *= np.linspace(1, 0, f_n)

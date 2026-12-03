@@ -335,7 +335,7 @@
  "o1": {
   "text": "Fifth, oak. New, old, or none?",
   "at": 65.2,
-  "dur": 4.48,
+  "dur": 4.263,
   "speed": 0.95,
   "phonemes": "fˈɪfθ, ˈoʊk. | nˈuː, | ˈoʊld, | ɔːɹ nˈʌn?",
   "pauses": [
@@ -371,13 +371,13 @@
    {
     "text": "or none?",
     "start": 3.603,
-    "dur": 0.878
+    "dur": 0.66
    }
   ]
  },
  "o2": {
   "text": "New oak adds vanilla and clove. Old barrels add texture.",
-  "at": 70.08,
+  "at": 69.863,
   "dur": 3.652,
   "speed": 0.95,
   "phonemes": "nˈuː ˈoʊk ˈædz vɐnˈɪlə ænd klˈoʊv. ˈoʊld bˈæɹəlz ˈæd tˈɛkstʃɚ.",
@@ -397,7 +397,7 @@
  },
  "o3": {
   "text": "Staves and chips are the budget shortcut.",
-  "at": 74.132,
+  "at": 73.915,
   "dur": 2.421,
   "speed": 0.95,
   "phonemes": "stˈeɪvz ænd tʃˈɪps ɑːɹ ðə bˈʌdʒɪt ʃˈɔːɹtkʌt.",
@@ -453,25 +453,25 @@
  "r3": {
   "text": "Follow for more! Cheers!",
   "at": 85.187,
-  "dur": 2.155,
-  "speed": 1.0,
+  "dur": 2.011,
+  "speed": 0.95,
   "phonemes": "fˈɑːloʊ fɔːɹ mˈɔːɹ! | tʃˈɪɹz!",
   "pauses": [
    [
-    1.171,
-    0.454
+    1.243,
+    0.453
    ]
   ],
   "segs": [
    {
     "text": "Follow for more!",
     "start": 0.0,
-    "dur": 1.066
+    "dur": 1.139
    },
    {
     "text": "Cheers!",
-    "start": 1.366,
-    "dur": 0.788
+    "start": 1.439,
+    "dur": 0.572
    }
   ]
  }

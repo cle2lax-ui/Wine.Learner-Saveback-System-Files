@@ -19,11 +19,11 @@ Photos: Antoine Bertier, Lyn Gateley, Rob & Lisa Meehan (CC BY 2.0, opening); Fa
 
 ---
 ## Notes for Steve (not for posting)
-- **Voice:** Kokoro female voice, an equal blend of af_nova and af_heart (friendlier, a little higher than the earlier alto), each line spoken as one natural phrase with added breaths after the numbers and headlines. Sound only measured (-14.1 LUFS, true peak -2.2 dBTP), not listened to.
+- **Voice:** Kokoro female voice, an equal blend of af_nova and af_heart (friendlier, a little higher than the earlier alto), each line spoken as one natural phrase with added breaths after the numbers and headlines. Sound only measured (-13.9 LUFS, true peak -2.2 dBTP), not listened to. The tails of "none" and "Cheers" are trimmed to remove the stray "d" and "uh".
 - **Type:** all on-screen text 30 px or larger at 1080 wide; checked at phone width. Captions cover the full script and sit clear of the graphics.
 - **Fact boundaries:** "about 15°C" and "17-25°C" are D1 p. 185 (esters kept cool; warmer when fruit aromas are not the aim); recap rows lean on D3 p. 568-569 (Marlborough Sauvignon Blanc: steel, no MLF, 2-3 months on lees, no oak) and D1 ch. 16/21 plus D3 p. 534 (premium Chardonnay: whole-bunch option, barrel fermentation, MLF full or partial, lees ageing and stirring, French oak).
 - **Simplification flagged:** the left/right "fresh vs rich" split is a teaching shorthand. Whole-bunch pressing is about gentleness, not richness, so scene 1 uses its own headers ("Gentle" / "More extraction").
 - **Photo credit to verify:** the Boschendal cellar photo is credited "South African Tourism, CC BY 2.0" from the earlier Field Guide credits; the Commons file page was not re-checked.
-- **Music:** original Khruangbin-style groove (tremolo guitar with dotted-eighth echo, melodic bass, dry drums, soft electric piano), synthesized for this Reel; measured -14.2 LUFS, -1.9 dBTP, not listened to.
+- **Music:** original modern chill-pop beat at 96 BPM (808 bass, snap and clap drums, trap-style hats, side-chained warm pad, plucky arp with a dotted echo, a sparse hook, risers into every cut), synthesized for this Reel; measured -13.9 LUFS, -2.2 dBTP, not listened to.
 - **Opening:** the In the Cellar logo sits still from frame 0; three barrel photos (barrel room, tanks and barrels, old oak cellar) wipe in behind it from alternating sides and hold still; a left-to-right wipe then reveals the cover, which carries a White Winemaking 101 title over two identical rendered glasses (pale lemon-green, medium gold). The closing frame returns to the logo alone, so the loop is seamless. Sans serif type throughout.
 - **Not run:** the four-designer and Social Pass reviews.
