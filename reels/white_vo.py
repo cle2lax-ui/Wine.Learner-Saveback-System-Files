@@ -19,26 +19,26 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 # id, text, fixed start (s) or None = right after the previous line, latest end (s)
 LINES = [
-    ("v0", "Same grape, different wine. | Five winemaker choices make the difference.", 3.20, 7.40),
-    ("p1", "First, | the press. | Whole bunches, or destem and crush?", 7.60, 11.50),
-    ("p2", "Whole bunches press gently: low tannin, little oxygen.", 11.75, 15.80),
-    ("p3", "Crushed: free-run juice, then press juice, with more body and tannin.", 16.00, 19.80),
-    ("f1", "Second, | the vessel. | Cool steel, or barrel?", 20.25, 23.85),
-    ("f2", "Cool steel, about fifteen degrees Celsius, keeps Sauvignon Blanc's fresh fruit.", 24.05, 28.45),
-    ("f3", "Barrels add body and texture, and weave the oak in.", 28.70, 32.40),
-    ("m1", "Third, | malolactic fermentation: | MLF. Yes, or no?", 32.70, 37.20),
-    ("m2", "Bacteria turn sharp malic acid into soft lactic acid.", 37.40, 41.50),
-    ("m3", "To encourage it: warmth, and added bacteria.", 41.50, 44.50),
-    ("m4", "To block it: sulfur dioxide, cold, filtering.", 44.50, 47.45),
-    ("l1", "Fourth, | the lees: spent yeast. | Keep them, or not?", 47.70, 51.15),
-    ("l2", "Lees add body and a bready note. Stirring, bâtonnage, adds more.", 51.35, 54.85),
-    ("l3", "Skip them for crisp, clean fruit.", 55.00, 57.40),
-    ("o1", "Fifth, | oak. | New, || old, || or none?", 57.70, 62.25),
-    ("o2", "New oak adds vanilla and clove. Old barrels add texture.", 62.40, 66.25),
-    ("o3", "Staves and chips are the budget shortcut.", 66.45, 69.90),
-    ("r1", "One way: lean, fresh, aromatic. | The other: rich, creamy, textured.", 70.20, 74.70),
-    ("r2", "Plus skin contact, yeast, and solids.", 74.90, 77.55),
-    ("r3", "Follow for more! | Cheers!", 77.80, 79.90),
+    ("v0", "Same grape, different wine. | Five choices make the difference.", 3.20, 7.40),
+    ("p1", "First, | the press. | Whole bunches, or destem and crush?", 7.70, 22.40),
+    ("p2", "Whole bunches press gently: fewer phenols, little oxygen.", None, 22.40),
+    ("p3", "Crushing adds skin contact: more phenols, more aromatic intensity.", None, 22.40),
+    ("f1", "Second, | the vessel. | Cool steel, or barrel?", 22.70, 34.90),
+    ("f2", "Cool steel, about fifteen degrees Celsius, keeps fresh fruit.", None, 34.90),
+    ("f3", "Barrels add body and texture, and weave the oak in.", None, 34.90),
+    ("m1", "Third, | malolactic fermentation, MLF. | Yes, or no?", 35.20, 52.40),
+    ("m2", "Bacteria turn sharp malic acid into soft lactic acid.", None, 52.40),
+    ("m3", "Encourage it with warmth and bacteria.", None, 52.40),
+    ("m4", "Block it with sulfur dioxide, cold, and filtering.", None, 52.40),
+    ("l1", "Fourth, | the lees: spent yeast. | Keep them, or not?", 52.70, 64.90),
+    ("l2", "Lees add body and a bready note. Stirring, bâtonnage, adds more.", None, 64.90),
+    ("l3", "Skip them for crisp, clean fruit.", None, 64.90),
+    ("o1", "Fifth, | oak. | New, || old, || or none?", 65.20, 77.40),
+    ("o2", "New oak adds vanilla and clove. Old barrels add texture.", None, 77.40),
+    ("o3", "Staves and chips are the budget shortcut.", None, 77.40),
+    ("r1", "One way: lean, fresh, aromatic. | The other: rich, creamy, textured.", 77.65, 87.40),
+    ("r2", "Plus skin contact, yeast, solids.", None, 87.40),
+    ("r3", "Follow for more! | Cheers!", None, 87.40),
 ]
 GAP = 0.28
 PAUSE = 0.30                                   # a breath after each number and each headline ("|" in the text)
@@ -95,7 +95,7 @@ def main(outdir, voice="am_michael", lang="en-us"):
         clean = " ".join(x.strip() for x in raw if x.strip())
         phs = [phon(k, seg.strip(), lang) if seg.strip() else "" for seg in raw]
         ph = " | ".join(phs)
-        for speed in (1.0, 1.04, 1.08, 1.12, 1.16, 1.20):
+        for speed in (1.0, 1.03, 1.06, 1.10):
             parts, segs, pos = [], [], 0.0
             for q, seg in zip(phs, raw):
                 if q:

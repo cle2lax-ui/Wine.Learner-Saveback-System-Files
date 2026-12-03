@@ -1,168 +1,172 @@
 {
  "v0": {
-  "text": "Same grape, different wine. Five winemaker choices make the difference.",
+  "text": "Same grape, different wine. Five choices make the difference.",
   "at": 3.2,
-  "dur": 4.191,
-  "speed": 1.12,
-  "phonemes": "sˈeɪm ɡɹˈeɪp, dˈɪfɹənt wˈaɪn. | fˈaɪv wˈaɪnmeɪkɚ tʃˈɔɪsᵻz mˌeɪk ðə dˈɪfɹəns.",
+  "dur": 3.829,
+  "speed": 1.0,
+  "phonemes": "sˈeɪm ɡɹˈeɪp, dˈɪfɹənt wˈaɪn. | fˈaɪv tʃˈɔɪsᵻz mˌeɪk ðə dˈɪfɹəns.",
   "pauses": [
    [
-    0.686,
-    0.13
+    0.754,
+    0.137
    ],
    [
-    1.647,
-    0.474
+    1.745,
+    0.47
    ],
    [
-    3.96,
-    0.116
+    3.573,
+    0.093
    ]
   ],
   "segs": [
    {
     "text": "Same grape, different wine.",
     "start": 0.0,
-    "dur": 1.535
+    "dur": 1.632
    },
    {
-    "text": "Five winemaker choices make the difference.",
-    "start": 1.835,
-    "dur": 2.355
+    "text": "Five choices make the difference.",
+    "start": 1.932,
+    "dur": 1.896
    }
   ]
  },
  "p1": {
   "text": "First, the press. Whole bunches, or destem and crush?",
-  "at": 7.6,
-  "dur": 3.878,
-  "speed": 1.2,
+  "at": 7.7,
+  "dur": 4.355,
+  "speed": 1.0,
   "phonemes": "fˈɜːst, | ðə pɹˈɛs. | hˈoʊl bˈʌntʃᵻz, ɔːɹ dᵻstˈɛm ænd kɹˈʌʃ?",
   "pauses": [
    [
-    0.72,
-    0.468
+    0.772,
+    0.46
    ],
    [
-    1.723,
-    0.472
+    1.907,
+    0.478
+   ],
+   [
+    2.97,
+    0.167
    ]
   ],
   "segs": [
    {
     "text": "First,",
     "start": 0.0,
-    "dur": 0.625
+    "dur": 0.675
    },
    {
     "text": "the press.",
-    "start": 0.925,
-    "dur": 0.697
+    "start": 0.976,
+    "dur": 0.825
    },
    {
     "text": "Whole bunches, or destem and crush?",
-    "start": 1.922,
-    "dur": 1.956
+    "start": 2.101,
+    "dur": 2.254
    }
   ]
  },
  "p2": {
-  "text": "Whole bunches press gently: low tannin, little oxygen.",
-  "at": 11.75,
-  "dur": 3.756,
+  "text": "Whole bunches press gently: fewer phenols, little oxygen.",
+  "at": 12.335,
+  "dur": 3.966,
   "speed": 1.0,
-  "phonemes": "hˈoʊl bˈʌntʃᵻz pɹˈɛs dʒˈɛntli: lˈoʊ tˈænɪn, lˈɪɾəl ˈɑːksɪdʒən.",
+  "phonemes": "hˈoʊl bˈʌntʃᵻz pɹˈɛs dʒˈɛntli: fjˈuːɚ fˈɛnɑːlz, lˈɪɾəl ˈɑːksɪdʒən.",
   "pauses": [
    [
-    1.712,
-    0.412
+    1.729,
+    0.426
    ]
   ],
   "segs": [
    {
-    "text": "Whole bunches press gently: low tannin, little oxygen.",
+    "text": "Whole bunches press gently: fewer phenols, little oxygen.",
     "start": 0.0,
-    "dur": 3.756
+    "dur": 3.966
    }
   ]
  },
  "p3": {
-  "text": "Crushed: free-run juice, then press juice, with more body and tannin.",
-  "at": 16.0,
-  "dur": 3.686,
-  "speed": 1.2,
-  "phonemes": "kɹˈʌʃt: fɹˈiːɹˈʌn dʒˈuːs, ðˈɛn pɹˈɛs dʒˈuːs, wɪð mˈɔːɹ bˈɑːdi ænd tˈænɪn.",
+  "text": "Crushing adds skin contact: more phenols, more aromatic intensity.",
+  "at": 16.58,
+  "dur": 4.809,
+  "speed": 1.0,
+  "phonemes": "kɹˈʌʃɪŋ ˈædz skˈɪn kˈɑːntækt: mˈɔːɹ fˈɛnɑːlz, mˈɔːɹ ɚɹoʊmˈæɾɪk ɪntˈɛnsᵻɾi.",
   "pauses": [
    [
-    1.385,
-    0.293
+    1.846,
+    0.607
    ]
   ],
   "segs": [
    {
-    "text": "Crushed: free-run juice, then press juice, with more body and tannin.",
+    "text": "Crushing adds skin contact: more phenols, more aromatic intensity.",
     "start": 0.0,
-    "dur": 3.686
+    "dur": 4.809
    }
   ]
  },
  "f1": {
   "text": "Second, the vessel. Cool steel, or barrel?",
-  "at": 20.25,
-  "dur": 3.575,
-  "speed": 1.08,
+  "at": 22.7,
+  "dur": 3.703,
+  "speed": 1.0,
   "phonemes": "sˈɛkənd, | ðə vˈɛsəl. | kˈuːl stˈiːl, ɔːɹ bˈæɹəl?",
   "pauses": [
    [
-    0.772,
-    0.484
+    0.845,
+    0.487
    ],
    [
-    1.902,
-    0.46
+    1.993,
+    0.468
    ]
   ],
   "segs": [
    {
     "text": "Second,",
     "start": 0.0,
-    "dur": 0.686
+    "dur": 0.756
    },
    {
     "text": "the vessel.",
-    "start": 0.986,
-    "dur": 0.815
+    "start": 1.056,
+    "dur": 0.838
    },
    {
     "text": "Cool steel, or barrel?",
-    "start": 2.101,
-    "dur": 1.474
+    "start": 2.194,
+    "dur": 1.508
    }
   ]
  },
  "f2": {
-  "text": "Cool steel, about fifteen degrees Celsius, keeps Sauvignon Blanc's fresh fruit.",
-  "at": 24.05,
-  "dur": 4.572,
-  "speed": 1.2,
-  "phonemes": "kˈuːl stˈiːl, ɐbˌaʊt fˈɪftiːn dᵻɡɹˈiːz sˈɛlsiəs, kˈiːps sˌoʊvɪnjˈɔn blˈɑŋk ˈɛs fɹˈɛʃ fɹˈuːt.",
+  "text": "Cool steel, about fifteen degrees Celsius, keeps fresh fruit.",
+  "at": 26.683,
+  "dur": 3.783,
+  "speed": 1.0,
+  "phonemes": "kˈuːl stˈiːl, ɐbˌaʊt fˈɪftiːn dᵻɡɹˈiːz sˈɛlsiəs, kˈiːps fɹˈɛʃ fɹˈuːt.",
   "pauses": [
    [
-    2.382,
-    0.381
+    2.537,
+    0.335
    ]
   ],
   "segs": [
    {
-    "text": "Cool steel, about fifteen degrees Celsius, keeps Sauvignon Blanc's fresh fruit.",
+    "text": "Cool steel, about fifteen degrees Celsius, keeps fresh fruit.",
     "start": 0.0,
-    "dur": 4.572
+    "dur": 3.783
    }
   ]
  },
  "f3": {
   "text": "Barrels add body and texture, and weave the oak in.",
-  "at": 28.772,
+  "at": 30.746,
   "dur": 3.133,
   "speed": 1.0,
   "phonemes": "bˈæɹəlz ˈæd bˈɑːdi ænd tˈɛkstʃɚ, ænd wˈiːv ðɪ ˈoʊk ˈɪn.",
@@ -181,46 +185,46 @@
   ]
  },
  "m1": {
-  "text": "Third, malolactic fermentation: MLF. Yes, or no?",
-  "at": 32.7,
-  "dur": 4.466,
-  "speed": 1.12,
-  "phonemes": "θˈɜːd, | mˌæloʊlˈæktɪk fɜːməntˈeɪʃən: | ˌɛm ˌɛl ˈɛf. jˈɛs, ɔːɹ nˈoʊ?",
+  "text": "Third, malolactic fermentation, MLF. Yes, or no?",
+  "at": 35.2,
+  "dur": 5.025,
+  "speed": 1.0,
+  "phonemes": "θˈɜːd, | mˌæloʊlˈæktɪk fɜːməntˈeɪʃən, ˌɛm ˌɛl ˈɛf. | jˈɛs, ɔːɹ nˈoʊ?",
   "pauses": [
    [
-    0.748,
-    0.445
+    0.824,
+    0.454
    ],
    [
-    2.612,
-    0.487
+    2.62,
+    0.309
    ],
    [
-    3.496,
-    0.104
+    3.78,
+    0.503
    ]
   ],
   "segs": [
    {
     "text": "Third,",
     "start": 0.0,
-    "dur": 0.647
+    "dur": 0.724
    },
    {
-    "text": "malolactic fermentation:",
-    "start": 0.947,
-    "dur": 1.585
+    "text": "malolactic fermentation, MLF.",
+    "start": 1.024,
+    "dur": 2.68
    },
    {
-    "text": "MLF. Yes, or no?",
-    "start": 2.832,
-    "dur": 1.635
+    "text": "Yes, or no?",
+    "start": 4.005,
+    "dur": 1.02
    }
   ]
  },
  "m2": {
   "text": "Bacteria turn sharp malic acid into soft lactic acid.",
-  "at": 37.4,
+  "at": 40.505,
   "dur": 4.032,
   "speed": 1.0,
   "phonemes": "bæktˈɪɹiə tˈɜːn ʃˈɑːɹp mˈælɪk ˈæsɪd ˌɪntʊ sˈɔft lˈæktɪk ˈæsɪd.",
@@ -239,102 +243,97 @@
   ]
  },
  "m3": {
-  "text": "To encourage it: warmth, and added bacteria.",
-  "at": 41.582,
-  "dur": 2.914,
-  "speed": 1.04,
-  "phonemes": "tʊ ɛŋkˈɜːɹɪdʒ ɪt: wˈɔːɹmθ, ænd ˈædᵻd bæktˈɪɹiə.",
-  "pauses": [
-   [
-    0.959,
-    0.349
-   ]
-  ],
+  "text": "Encourage it with warmth and bacteria.",
+  "at": 44.818,
+  "dur": 2.225,
+  "speed": 1.0,
+  "phonemes": "ɛŋkˈɜːɹɪdʒ ɪt wɪð wˈɔːɹmθ ænd bæktˈɪɹiə.",
+  "pauses": [],
   "segs": [
    {
-    "text": "To encourage it: warmth, and added bacteria.",
+    "text": "Encourage it with warmth and bacteria.",
     "start": 0.0,
-    "dur": 2.914
+    "dur": 2.225
    }
   ]
  },
  "m4": {
-  "text": "To block it: sulfur dioxide, cold, filtering.",
-  "at": 44.646,
-  "dur": 2.732,
-  "speed": 1.2,
-  "phonemes": "tə blˈɑːk ɪt: sˈʌlfɜː daɪˈɑːksaɪd, kˈoʊld, fˈɪltɚɹɪŋ.",
+  "text": "Block it with sulfur dioxide, cold, and filtering.",
+  "at": 47.322,
+  "dur": 3.43,
+  "speed": 1.0,
+  "phonemes": "blˈɑːk ɪt wɪð sˈʌlfɜː daɪˈɑːksaɪd, kˈoʊld, ænd fˈɪltɚɹɪŋ.",
   "pauses": [
    [
-    0.705,
-    0.266
+    1.971,
+    0.34
    ]
   ],
   "segs": [
    {
-    "text": "To block it: sulfur dioxide, cold, filtering.",
+    "text": "Block it with sulfur dioxide, cold, and filtering.",
     "start": 0.0,
-    "dur": 2.732
+    "dur": 3.43
    }
   ]
  },
  "l1": {
   "text": "Fourth, the lees: spent yeast. Keep them, or not?",
-  "at": 47.7,
-  "dur": 3.579,
-  "speed": 1.2,
+  "at": 52.7,
+  "dur": 4.014,
+  "speed": 1.0,
   "phonemes": "fˈɔːɹθ, | ðə lˈiːz: spˈɛnt jˈiːst. | kˈiːp ðˌɛm, ɔːɹ nˈɑːt?",
   "pauses": [
    [
-    0.674,
-    0.506
+    0.804,
+    0.482
    ],
    [
-    2.196,
-    0.496
+    2.529,
+    0.446
    ]
   ],
   "segs": [
    {
     "text": "Fourth,",
     "start": 0.0,
-    "dur": 0.591
+    "dur": 0.715
    },
    {
     "text": "the lees: spent yeast.",
-    "start": 0.891,
-    "dur": 1.236
+    "start": 1.015,
+    "dur": 1.412
    },
    {
     "text": "Keep them, or not?",
-    "start": 2.426,
-    "dur": 1.153
+    "start": 2.727,
+    "dur": 1.287
    }
   ]
  },
  "l2": {
   "text": "Lees add body and a bready note. Stirring, bâtonnage, adds more.",
-  "at": 51.429,
-  "dur": 3.718,
-  "speed": 1.2,
+  "at": 56.994,
+  "dur": 4.295,
+  "speed": 1.0,
   "phonemes": "lˈiːz ˈæd bˈɑːdi ænd ɐ bɹˈɛdi nˈoʊt. stˈɜːɹɪŋ, bɑtənˈɑʒ, ˈædz mˈɔːɹ.",
   "pauses": [
    [
-    1.707,
-    0.44
+    2.015,
+    0.518
    ]
   ],
   "segs": [
    {
     "text": "Lees add body and a bready note. Stirring, bâtonnage, adds more.",
     "start": 0.0,
-    "dur": 3.718
+    "dur": 4.295
    }
   ]
  },
  "l3": {
   "text": "Skip them for crisp, clean fruit.",
-  "at": 55.297,
+  "at": 61.569,
   "dur": 2.035,
   "speed": 1.0,
   "phonemes": "skˈɪp ðˌɛm fɔːɹ kɹˈɪsp, klˈiːn fɹˈuːt.",
@@ -354,79 +353,79 @@
  },
  "o1": {
   "text": "Fifth, oak. New, old, or none?",
-  "at": 57.7,
-  "dur": 4.672,
-  "speed": 1.2,
+  "at": 65.2,
+  "dur": 5.059,
+  "speed": 1.0,
   "phonemes": "fˈɪfθ, | ˈoʊk. | nˈuː, |  | ˈoʊld, |  | ɔːɹ nˈʌn?",
   "pauses": [
    [
-    0.667,
-    0.461
+    0.754,
+    0.451
    ],
    [
-    1.526,
-    0.445
+    1.666,
+    0.473
    ],
    [
-    2.488,
-    0.747
+    2.731,
+    0.748
    ],
    [
-    3.664,
-    0.754
+    3.932,
+    0.768
    ]
   ],
   "segs": [
    {
     "text": "Fifth,",
     "start": 0.0,
-    "dur": 0.576
+    "dur": 0.657
    },
    {
     "text": "oak.",
-    "start": 0.876,
-    "dur": 0.548
+    "start": 0.957,
+    "dur": 0.617
    },
    {
     "text": "New,",
-    "start": 1.724,
-    "dur": 0.516
+    "start": 1.874,
+    "dur": 0.606
    },
    {
     "text": "old,",
-    "start": 2.84,
-    "dur": 0.577
+    "start": 3.081,
+    "dur": 0.608
    },
    {
     "text": "or none?",
-    "start": 4.017,
-    "dur": 0.656
+    "start": 4.289,
+    "dur": 0.77
    }
   ]
  },
  "o2": {
   "text": "New oak adds vanilla and clove. Old barrels add texture.",
-  "at": 62.522,
-  "dur": 3.677,
-  "speed": 1.12,
+  "at": 70.539,
+  "dur": 3.958,
+  "speed": 1.0,
   "phonemes": "nˈuː ˈoʊk ˈædz vɐnˈɪlə ænd klˈoʊv. ˈoʊld bˈæɹəlz ˈæd tˈɛkstʃɚ.",
   "pauses": [
    [
-    1.898,
-    0.497
+    2.104,
+    0.536
    ]
   ],
   "segs": [
    {
     "text": "New oak adds vanilla and clove. Old barrels add texture.",
     "start": 0.0,
-    "dur": 3.677
+    "dur": 3.958
    }
   ]
  },
  "o3": {
   "text": "Staves and chips are the budget shortcut.",
-  "at": 66.45,
+  "at": 74.777,
   "dur": 2.442,
   "speed": 1.0,
   "phonemes": "stˈeɪvz ænd tʃˈɪps ɑːɹ ðə bˈʌdʒɪt ʃˈɔːɹtkʌt.",
@@ -446,7 +445,7 @@
  },
  "r1": {
   "text": "One way: lean, fresh, aromatic. The other: rich, creamy, textured.",
-  "at": 70.2,
+  "at": 77.65,
   "dur": 4.494,
   "speed": 1.0,
   "phonemes": "wˈʌn wˈeɪ: lˈiːn, fɹˈɛʃ, ɚɹoʊmˈæɾɪk. | ðɪ ˈʌðɚ: ɹˈɪtʃ, kɹˈiːmi, tˈɛkstʃɚd.",
@@ -474,51 +473,51 @@
   ]
  },
  "r2": {
-  "text": "Plus skin contact, yeast, and solids.",
-  "at": 74.9,
-  "dur": 2.538,
+  "text": "Plus skin contact, yeast, solids.",
+  "at": 82.424,
+  "dur": 2.414,
   "speed": 1.0,
-  "phonemes": "plˈʌs skˈɪn kˈɑːntækt, jˈiːst, ænd sˈɑːlɪdz.",
+  "phonemes": "plˈʌs skˈɪn kˈɑːntækt, jˈiːst, sˈɑːlɪdz.",
   "pauses": [
    [
-    1.152,
-    0.161
+    1.102,
+    0.108
    ],
    [
-    2.308,
-    0.092
+    1.647,
+    0.157
    ]
   ],
   "segs": [
    {
-    "text": "Plus skin contact, yeast, and solids.",
+    "text": "Plus skin contact, yeast, solids.",
     "start": 0.0,
-    "dur": 2.538
+    "dur": 2.414
    }
   ]
  },
  "r3": {
   "text": "Follow for more! Cheers!",
-  "at": 77.8,
-  "dur": 2.091,
-  "speed": 1.08,
+  "at": 85.118,
+  "dur": 2.178,
+  "speed": 1.0,
   "phonemes": "fˈɑːloʊ fɔːɹ mˈɔːɹ! | tʃˈɪɹz!",
   "pauses": [
    [
-    1.179,
-    0.457
+    1.214,
+    0.463
    ]
   ],
   "segs": [
    {
     "text": "Follow for more!",
     "start": 0.0,
-    "dur": 1.071
+    "dur": 1.11
    },
    {
     "text": "Cheers!",
-    "start": 1.371,
-    "dur": 0.72
+    "start": 1.41,
+    "dur": 0.769
    }
   ]
  }

@@ -1,7 +1,7 @@
 """Instagram Reel: FIVE CHOICES THAT DECIDE A WHITE WINE'S STYLE (white winemaking explainer).
 1080x1920, 30 fps, 2100 frames (70 s), 96 BPM so every scene is a whole number of 2.5-second bars (28 bars).
 Facts (WSET Diploma D1 ch. 16 "Specific Options for White Winemaking", pp. 180-187; ch. 13-14 pp. 129, 139-140, 148-149; ch. 21 pp. 214-219; D3 pp. 44, 568-569):
-  whole-bunch pressing: gentlest, low solids/tannin/colour, less oxidation (inert gas), only if hand-harvested, slower and smaller loads (D1 p. 181-182)
+  whole-bunch pressing: gentlest, low solids and phenols, less oxidation (inert gas), only if hand-harvested, slower and smaller loads (D1 p. 181-182)
   crushed fruit: free-run juice (lowest solids, tannin, colour, higher acidity), press juice (more solids, tannin, colour; adds body and texture) (D1 p. 182)
   fermentation: fruity esters are best made and kept at about 15 C (59 F); steel for fruity, floral whites (Sauvignon Blanc, Veneto Pinot Grigio); aromatic fruity style 12-16 C (D1 p. 185, 216)
      warmer 17-25 C when fruity aromas are not the aim; small oak barrels (225 L barriques): deeper colour, fuller body, better-integrated oak, more lees contact (D1 p. 185)
@@ -345,10 +345,10 @@ def scene1(t):
     label(f, COLX[0], 1060, "WHOLE BUNCH", pa * aL)
     label(f, COLX[1], 1060, "DESTEM + CRUSH", pa * aR)
     fo = 1.0 - clamp(prog(u, Dd - 0.3, Dd))
-    pills(f, COLX[0], [("LOW TANNIN", wt("p2", "tannin", lead=-0.15)), ("LITTLE OXYGEN", wt("p2", "oxygen", lead=-0.1)),
+    pills(f, COLX[0], [("FEWER PHENOLS", wt("p2", "phenols", lead=-0.15)), ("LITTLE OXYGEN", wt("p2", "oxygen", lead=-0.1)),
                        ("HAND-PICKED ONLY", wt("p2", "oxygen", lead=0.9))], t, FRESH, a=fo)
-    pills(f, COLX[1], [("FREE-RUN: LIGHT", wt("p3", "free-run", lead=-0.1)), ("PRESS JUICE: BODY", wt("p3", "press", lead=-0.1)),
-                       ("BUT MORE TANNIN", wt("p3", "tannin", lead=-0.1))], t, RICH, a=fo)
+    pills(f, COLX[1], [("SKIN CONTACT", wt("p3", "skin", lead=-0.1)), ("MORE PHENOLS", wt("p3", "phenols", lead=-0.1)),
+                       ("AROMATIC INTENSITY", wt("p3", "aromatic", lead=-0.1))], t, RICH, a=fo, size=32)
     vs(f, t, u, Dd)
     credit(f, cred("wm_crusher.jpg"), a=0.85 * fo)
     return f
@@ -400,8 +400,8 @@ def scene2(t):
     label(f, COLX[0], 1060, "STAINLESS STEEL", pa * aL)
     label(f, COLX[1], 1060, "OAK BARREL", pa * aR)
     fo = 1.0 - clamp(prog(u, Dd - 0.3, Dd))
-    pills(f, COLX[0], [("ABOUT 15°C", wt("f2", "fifteen", lead=-0.2)), ("SAUVIGNON BLANC", wt("f2", "Sauvignon", lead=-0.3)),
-                       ("FRUITY & FLORAL", wt("f2", "fresh", lead=-0.2))], t, FRESH, a=fo)
+    pills(f, COLX[0], [("ABOUT 15°C", wt("f2", "fifteen", lead=-0.2)), ("FRUITY & FLORAL", wt("f2", "fresh", lead=-0.2)),
+                       ("SAUVIGNON BLANC", wt("f2", "fruit", lead=0.2))], t, FRESH, a=fo)
     pills(f, COLX[1], [("FULLER BODY", wt("f3", "body", lead=-0.1)), ("MORE TEXTURE", wt("f3", "texture", lead=-0.1)),
                        ("OAK BLENDS IN", wt("f3", "oak", lead=-0.1))], t, RICH, a=fo)
     vs(f, t, u, Dd)
@@ -585,18 +585,21 @@ def logo(f, a=1.0, S=1.0, cx=503.0, cy=195.0):
     text(f, "CELLAR", "black", int(104 * S), WHITE, X(352), Y(y1 - 8), tracking=2 * S, alpha=a)
 
 
-def logo_slide(t=99.0):
-    """The blank opening slide: the logo alone on the dark ground. It settles from a slightly larger size; at t >= 1.2 (and in the closing frames) it sits at 1.04."""
-    f = hook_base()
-    k = 1.0 - out_cubic(clamp(prog(t, 0.0, 1.2)))
-    logo(f, 1.0, S=1.36 + 0.06 * k, cx=540.0, cy=930)
-    return f
+def series_title(f, a=1.0):
+    """Cover heading: 'WHITE WINEMAKING 101' across the top (white, with the 101 in gold) over a thin gold rule."""
+    size = 90
+    w1 = text_width("WHITE WINEMAKING ", "serif_x", size)
+    w2 = text_width("101", "serif_x", size)
+    x0 = 540 - (w1 + w2) / 2
+    text(f, "WHITE WINEMAKING ", "serif_x", size, WHITE, x0, 232, alpha=a)
+    text(f, "101", "serif_x", size, GOLD, x0 + w1, 232, alpha=a)
+    cv2.line(f, (int(x0), 262), (int(x0 + w1 + w2), 262), tuple(float(c) * a for c in GOLD), 5, cv2.LINE_AA)
 
 
 def hook_layers(f, t, a=1.0):
     """Logo lockup, two rendered glasses, one title: complete on frame 0. The only motion (a slow light sweep over the wine) repeats every 2 s, so the last frame equals the first."""
     sweep = 0.5 + 0.5 * math.sin(2 * math.pi * (t % 2.0) / 2.0)
-    logo(f, a)
+    series_title(f, a)
     T(f, "SAME GRAPE.", "serif_x", 124, GOLD, 540, 440, align="center", alpha=a)
     T(f, "DIFFERENT WINE.", "serif_x", 124, WHITE, 540, 560, align="center", alpha=a)
     T(f, "FIVE CHOICES DECIDE THE STYLE", "med", 44, WHITE, 540, 632, align="center", alpha=a)
@@ -639,38 +642,43 @@ def hook_base():
     return f
 
 
-INTRO = ("intro_harvest.jpg", "intro_gazin.jpg", "intro_botti.jpg")
-IN0, HOLD, OUT0, BD = 1.6, 2.40, 2.5, 0.5       # logo slide until IN0; bands slide in, cover is set up underneath at HOLD, bands slide out from OUT0
-INTRO_CRED = "Photos: Stefano Lubiana, Antoine Bertier, Rob & Lisa Meehan (CC BY 2.0)"
+INTRO = ("intro_gazin.jpg", "wm_steel_wood.jpg", "intro_botti.jpg")
+OUT0, BD = 2.2, 0.5                                   # the barrel photos with the logo hold until OUT0, then a staggered left-to-right wipe reveals the cover
+INTRO_CRED = "Photos: Antoine Bertier, Lyn Gateley, Rob & Lisa Meehan (CC BY 2.0)"
 _logo_cache = {}
 
 
-def intro_bands(f, t):
+def intro_frame(t):
+    """Opening frame: three barrel photos in bands, darkened, with the In the Cellar logo superimposed. t = 0 is also the closing frame (loop)."""
+    f = hook_base()
     bh = H // 3
+    zoom = 1.0 + 0.05 * clamp(t / 2.7)
     for k, name in enumerate(INTRO):
-        pin = in_out_cubic(prog(t, IN0 + 0.12 * k, IN0 + 0.12 * k + BD))
-        pout = in_out_cubic(prog(t, OUT0 + 0.12 * k, OUT0 + 0.12 * k + BD))
-        xr, xl = int(W * pin), int(W * pout)
-        if xr - xl <= 0:
-            continue
         y0, y1 = k * bh, (k + 1) * bh if k < 2 else H
-        img = ph(name, 1.35, (W, y1 - y0)).view(1.0 + 0.05 * clamp(prog(t, IN0, OUT0 + 1.0)), 0.5, 0.5)
-        img = img * 0.82
-        f[y0:y1, xl:xr] = img[:, xl:xr]
-        cv2.line(f, (xr, y0), (xr, y1), GOLD, 4, cv2.LINE_AA) if 0 < xr < W else None
-    ca = clamp(prog(t, IN0 + 0.4, IN0 + 0.8)) * (1.0 - clamp(prog(t, OUT0 + 0.2, OUT0 + 0.6)))
-    if ca > 0:
-        credit(f, INTRO_CRED, a=ca)
+        f[y0:y1] = ph(name, 1.35, (W, y1 - y0)).view(zoom, 0.5, 0.5) * 0.52
+    yy = np.arange(H, dtype=np.float32)[:, None, None]
+    f *= 1.0 - 0.45 * np.exp(-(((yy - 960.0) / 230.0) ** 2))                     # soft dark band behind the logo
+    k = 1.0 - out_cubic(clamp(prog(t, 0.0, 1.2)))
+    logo(f, 1.0, S=1.36 + 0.06 * k, cx=540.0, cy=960.0)
+    credit(f, INTRO_CRED, a=0.9)
+    return f
 
 
 def scene0(t):
-    if t < HOLD:
-        f = logo_slide(t)
-    else:
-        f = hook_base()
-        hook_layers(f, t)
-    if IN0 <= t < OUT0 + BD + 0.4:
-        intro_bands(f, t)
+    if t < OUT0:
+        return intro_frame(t)
+    f = hook_base()
+    hook_layers(f, t)
+    if t < OUT0 + 0.24 + BD:
+        I = intro_frame(t)
+        bh = H // 3
+        for k in range(3):
+            xl = int(W * in_out_cubic(prog(t, OUT0 + 0.12 * k, OUT0 + 0.12 * k + BD)))
+            y0, y1 = k * bh, (k + 1) * bh if k < 2 else H
+            if xl < W:
+                f[y0:y1, xl:] = I[y0:y1, xl:]
+                if xl > 0:
+                    cv2.line(f, (xl, y0), (xl, y1), GOLD, 4, cv2.LINE_AA)
     return f
 
 
@@ -722,7 +730,7 @@ def scene6(t):
         T(f, "for More!  Cheers!", "med", 56, WHITE, 540, 1030, align="center", alpha=fa)
     if hook_a > 0:
         if 'end' not in _logo_cache:
-            _logo_cache['end'] = logo_slide(0.0)
+            _logo_cache['end'] = intro_frame(0.0)
         f[:] = f * (1 - hook_a) + _logo_cache['end'] * hook_a
     return f
 
