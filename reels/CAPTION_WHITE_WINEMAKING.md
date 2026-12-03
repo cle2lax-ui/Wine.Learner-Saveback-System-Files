@@ -19,7 +19,7 @@ Photos: Antoine Bertier, Lyn Gateley, Rob & Lisa Meehan (CC BY 2.0, opening); Fa
 
 ---
 ## Notes for Steve (not for posting)
-- **Voice:** Kokoro female voice, an equal blend of af_nova and af_heart (friendlier, a little higher than the earlier alto), each line spoken as one natural phrase with added breaths after the numbers and headlines. Sound only measured (-14.2 LUFS, true peak -1.9 dBTP), not listened to.
+- **Voice:** Kokoro female voice, an equal blend of af_nova and af_heart (friendlier, a little higher than the earlier alto), each line spoken as one natural phrase with added breaths after the numbers and headlines. Sound only measured (-14.1 LUFS, true peak -2.2 dBTP), not listened to.
 - **Type:** all on-screen text 30 px or larger at 1080 wide; checked at phone width. Captions cover the full script and sit clear of the graphics.
 - **Fact boundaries:** "about 15°C" and "17-25°C" are D1 p. 185 (esters kept cool; warmer when fruit aromas are not the aim); recap rows lean on D3 p. 568-569 (Marlborough Sauvignon Blanc: steel, no MLF, 2-3 months on lees, no oak) and D1 ch. 16/21 plus D3 p. 534 (premium Chardonnay: whole-bunch option, barrel fermentation, MLF full or partial, lees ageing and stirring, French oak).
 - **Simplification flagged:** the left/right "fresh vs rich" split is a teaching shorthand. Whole-bunch pressing is about gentleness, not richness, so scene 1 uses its own headers ("Gentle" / "More extraction").

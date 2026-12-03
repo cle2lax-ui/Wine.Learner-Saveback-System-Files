@@ -20,23 +20,23 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # id, text, fixed start (s) or None = right after the previous line, latest end (s)
 LINES = [
     ("v0", "Same grape, different wine. | Five choices make the difference.", 3.20, 7.40),
-    ("p1", "First, | the press. | Whole bunches, or destem and crush?", 7.70, 22.40),
+    ("p1", "First, the press. | Whole bunches, or destem and crush?", 7.70, 22.40),
     ("p2", "Whole bunches press gently: fewer phenols, little oxygen.", None, 22.40),
     ("p3", "Crushing adds skin contact: more phenols, more aromatic intensity.", None, 22.40),
-    ("f1", "Second, | the vessel. | Cool steel, or barrel?", 22.70, 34.90),
+    ("f1", "Second, the vessel. | Cool steel, or barrel?", 22.70, 34.90),
     ("f2", "Cool steel, about fifteen degrees Celsius, keeps fresh fruit.", None, 34.90),
     ("f3", "Barrels add body and texture, and weave the oak in.", None, 34.90),
-    ("m1", "Third, | malolactic fermentation, MLF. | Yes, or no?", 35.20, 52.40),
+    ("m1", "Third, malolactic fermentation, MLF. | Yes, or no?", 35.20, 52.40),
     ("m2", "Bacteria turn sharp malic acid into soft lactic acid.", None, 52.40),
     ("m3", "Encourage it with warmth and bacteria.", None, 52.40),
     ("m4", "Block it with sulfur dioxide, cold, and filtering.", None, 52.40),
-    ("l1", "Fourth, | the lees: spent yeast. | Keep them, or not?", 52.70, 64.90),
+    ("l1", "Fourth, the lees: | spent yeast. | Keep them, or not?", 52.70, 64.90),
     ("l2", "Lees add body and a bready note. Stirring, bâtonnage, adds more.", None, 64.90),
     ("l3", "Skip them for crisp, clean fruit.", None, 64.90),
-    ("o1", "Fifth, | oak. | New, || old, || or none?", 65.20, 77.40),
+    ("o1", "Fifth, oak. | New, || old, || or none?", 65.20, 77.40),
     ("o2", "New oak adds vanilla and clove. Old barrels add texture.", None, 77.40),
     ("o3", "Staves and chips are the budget shortcut.", None, 77.40),
-    ("r1", "One way: lean, fresh, aromatic. | The other: rich, creamy, textured.", 77.55, 87.40),
+    ("r1", "One way: lean, fresh, aromatic. The other: rich, creamy, textured.", 77.55, 87.40),
     ("r2", "Plus skin contact, yeast, solids.", None, 87.40),
     ("r3", "Follow for more! | Cheers!", None, 87.40),
 ]
@@ -98,49 +98,33 @@ def main(outdir, voice="af_nova+af_heart", lang="en-us"):
         clean = " ".join(x.strip() for x in raw if x.strip())
         # whole phrase in one pass so the intonation runs naturally across "First, the press." etc.
         ph = phon(k, clean, lang)
-        # breath after each "|": (character fraction where it falls, target silence in s); an extra "|" lengthens it to 0.4 s
-        pieces, extra = [], 0
+        # Segments (split at "|") are spoken separately and joined with a breath: 0.3 s per "|", 0.1 s more for each extra "|".
+        # Number + headline ("Second, the vessel.") stay in one segment, so the intonation runs on naturally; segments start and end on a faded edge.
+        pieces = []
         for seg in raw:
             if seg.strip():
                 pieces.append([seg.strip(), 0])
             elif pieces:
                 pieces[-1][1] += 1
-        weights = [len(phon(k, p[0], lang)) for p in pieces]
-        marks, acc = [], 0
-        for p, w in zip(pieces[:-1], weights[:-1]):
-            acc += w
-            marks.append((acc / float(sum(weights)), PAUSE + p[1] * PAUSE / 3.0))
+        phs = [phon(k, p[0], lang) for p in pieces]
+        ph = " | ".join(phs)
+        fade = 0.006
         for speed in (0.95, 1.0, 1.03, 1.06, 1.10):
-            s, sr = k.create(ph, voice=voice, speed=speed, lang=lang, is_phonemes=True)
-            x = trim(np.asarray(s, np.float64), sr)
-            sil = pauses(x, sr, min_len=0.05)
-            used, ins = set(), []
-            for frac, target in marks:
-                cand = [(abs(c / (len(x) / sr) - frac), i) for i, (c, l) in enumerate(sil) if i not in used]
-                cand = [c for c in cand if c[0] < 0.14]
-                if cand:
-                    _, i = min(cand)
-                    used.add(i)
-                    c, l = sil[i]
-                    ins.append((int(c * sr), max(0.0, target - l)))
-                else:                                                      # no silence there: cut at the quietest spot near the mark
-                    c0 = int(frac * len(x)); w0 = int(0.08 * sr)
-                    seg_ = np.abs(x[c0 - w0:c0 + w0]); c1 = c0 - w0 + int(np.argmin(np.convolve(seg_, np.ones(240) / 240, "same")))
-                    ins.append((c1, target))
-            ins.sort()
-            parts, last, segs, t_prev = [], 0, [], 0.0
-            out_len = 0.0
-            for (i0, add) in ins:
-                parts.append(x[last:i0]); parts.append(np.zeros(int(add * sr)))
-                seg_dur = (i0 - last) / sr
-                segs.append((t_prev, seg_dur))
-                out_len += seg_dur + add
-                t_prev = out_len
-                last = i0
-            parts.append(x[last:])
-            segs.append((t_prev, (len(x) - last) / sr))
+            parts, segs, pos = [], [], 0.0
+            for n_i, (p, q) in enumerate(zip(pieces, phs)):
+                s, sr = k.create(q, voice=voice, speed=speed, lang=lang, is_phonemes=True)
+                x = trim(np.asarray(s, np.float64), sr).copy()
+                f_n = int(fade * sr)
+                x[:f_n] *= np.linspace(0, 1, f_n)
+                x[-f_n:] *= np.linspace(1, 0, f_n)
+                segs.append(dict(text=p[0], start=round(pos, 3), dur=round(len(x) / sr, 3)))
+                parts.append(x)
+                pos += len(x) / sr
+                if n_i < len(pieces) - 1:
+                    gap = PAUSE + p[1] * PAUSE / 3.0
+                    parts.append(np.zeros(int(gap * sr)))
+                    pos += gap
             s = np.concatenate(parts)
-            segs = [dict(text=p[0], start=round(st, 3), dur=round(du, 3)) for p, (st, du) in zip(pieces, segs)]
             if at + len(s) / sr <= end:
                 break
         s48 = resample_poly(s, 2, 1)
