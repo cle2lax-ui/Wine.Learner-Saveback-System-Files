@@ -1,5 +1,5 @@
-MANIFEST.txt
 .gitignore
+MANIFEST.txt
 README.md
 arc1/ARC1_WEEK2_PLAN.md
 arc1/CAPTION_FFF_hermitage.md
@@ -431,6 +431,8 @@ photos/wad_loosen_treppchen_bottle.png
 photos/wad_loosen_treppchen_bottle2.jpg
 photos/wad_roederer_lermitage_bottle.jpg
 photos/wad_tondonia_bottle.png
+photos/wm_glass_gold.jpg
+photos/wm_glass_pale.jpg
 reels/CAPTION_CAPE_EXPLAINER.md
 reels/CAPTION_FFFA_mendocino_reel.md
 reels/CAPTION_FG_mendocino.md

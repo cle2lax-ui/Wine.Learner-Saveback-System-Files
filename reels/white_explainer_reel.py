@@ -333,7 +333,7 @@ def scene1(t):
     label(f, COLX[1], 1060, "DESTEM + CRUSH", pa * aR)
     fo = 1.0 - clamp(prog(u, Dd - 0.3, Dd))
     pills(f, COLX[0], [("LOW TANNIN", wt("p2", "tannin", lead=-0.15)), ("LITTLE OXYGEN", wt("p2", "oxygen", lead=-0.1)),
-                       ("HAND-PICKED ONLY", wt("p2", "Hand-picked", lead=-0.1))], t, FRESH, a=fo)
+                       ("HAND-PICKED ONLY", wt("p2", "oxygen", lead=0.9))], t, FRESH, a=fo)
     pills(f, COLX[1], [("FREE-RUN: LIGHT", wt("p3", "free-run", lead=-0.1)), ("PRESS JUICE: BODY", wt("p3", "press", lead=-0.1)),
                        ("BUT MORE TANNIN", wt("p3", "tannin", lead=-0.1))], t, RICH, a=fo)
     vs(f, t, u, Dd)
@@ -549,22 +549,43 @@ def scene5(t):
 
 # ------------------------------------------------------------------------------------------ hook (frame 0 = last frame)
 HOOK_PHOTO = "wm_steel_wood.jpg"
+HOOK_CRED = "Photos: Missvain (CC0); Donovan, Gateley (CC BY 2.0)"
 
 
 def hook_layers(f, t, a=1.0):
-    """Two glasses, one title: complete on frame 0. The only motion (highlight, bubbles) repeats every 2 s, so the last frame equals the first."""
-    ph_ = (t % 2.0) / 2.0
-    for cx, col, lv in ((330, (214, 232, 150), 0.62), (750, (238, 188, 80), 0.62)):
-        glass(f, cx, 1160, 540, col, lv, t, a)
-        for k in range(7):
-            q = (ph_ + k * 0.143) % 1.0
-            D.ellipse(f, cx + math.sin(k * 2.1) * 44, 880 - q * 130, 3.5, 3.5, (255, 255, 240), 0.55 * a * math.sin(math.pi * q))
-    T(f, "LEAN & AROMATIC", "condb", 36, (200, 236, 170), 330, 1226, align="center", tracking=3, alpha=a)
-    T(f, "RICH & CREAMY", "condb", 36, (246, 208, 120), 750, 1226, align="center", tracking=3, alpha=a)
+    """Two real photographs, one title: complete on frame 0. The only motion (a slow light sweep over the photos) repeats every 2 s, so the last frame equals the first."""
+    sweep = 0.5 + 0.5 * math.sin(2 * math.pi * (t % 2.0) / 2.0)
+    for cx, name, col, lab in ((COLX[0], "wm_glass_pale.jpg", (200, 236, 170), "LEAN & AROMATIC"), (COLX[1], "wm_glass_gold.jpg", (246, 208, 120), "RICH & CREAMY")):
+        hook_panel(f, cx, name, a, sweep)
+        T(f, lab, "condb", 36, col, cx, 1290, align="center", tracking=3, alpha=a)
+    T(f, "PALE LEMON-GREEN", "med", 30, WHITE, COLX[0], 1336, align="center", alpha=a)
+    T(f, "MEDIUM GOLD", "med", 30, WHITE, COLX[1], 1336, align="center", alpha=a)
     chip(f, "HOW WHITE WINE GETS ITS STYLE", 9.0, 99.0)
     T(f, "SAME GRAPE.", "serif_x", 104, GOLD, 540, 340, align="center", alpha=a)
     T(f, "DIFFERENT WINE.", "serif_x", 104, WHITE, 540, 452, align="center", alpha=a)
-    T(f, "FIVE CHOICES DECIDE THE STYLE", "med", 44, WHITE, 540, 1310, align="center", alpha=a)
+    T(f, "FIVE CHOICES DECIDE THE STYLE", "med", 44, WHITE, 540, 505, align="center", alpha=a)
+
+
+_hp = {}
+PW, PH_ = 470, 690
+PY_TOP = 545
+
+
+def hook_panel(f, cx, name, a, sweep):
+    if name not in _hp:
+        im = np.asarray(Image.open(f"{PHOTO_DIR}/{name}").convert("RGB").resize((PW, PH_), Image.LANCZOS), np.float32)
+        yy, xx = np.mgrid[0:PH_, 0:PW].astype(np.float32)
+        r = 30.0
+        dx = np.maximum(np.maximum(r - xx, xx - (PW - 1 - r)), 0)
+        dy = np.maximum(np.maximum(r - yy, yy - (PH_ - 1 - r)), 0)
+        m = np.clip(r + 0.5 - np.sqrt(dx * dx + dy * dy), 0, 1)[..., None]
+        _hp[name] = (im, m)
+    im, m = _hp[name]
+    x0, y0 = int(cx - PW / 2), PY_TOP
+    sw = im * (1.0 + 0.05 * sweep)
+    reg = f[y0:y0 + PH_, x0:x0 + PW]
+    reg[:] = reg * (1 - m * a) + sw * m * a
+    cv2.rectangle(f, (x0, y0), (x0 + PW - 1, y0 + PH_ - 1), (0, 0, 0), 0)
 
 
 glass = D.glass
@@ -585,7 +606,7 @@ def hook_base():
 def scene0(t):
     f = hook_base()
     hook_layers(f, t)
-    credit(f, cred(HOOK_PHOTO), a=0.85)
+    credit(f, HOOK_CRED, a=0.85)
     return f
 
 
@@ -637,7 +658,7 @@ def scene6(t):
         T(f, "for The Field Guide", "med", 52, WHITE, 540, 1030, align="center", alpha=fa)
     if hook_a > 0:
         hook_layers(f, t, hook_a)
-        credit(f, cred(HOOK_PHOTO), a=0.85 * hook_a)
+        credit(f, HOOK_CRED, a=0.85 * hook_a)
     return f
 
 
@@ -735,7 +756,6 @@ def frame_at(fi):
     t = fi / FPS
     f = FUNCS[scene_of(t)](t)
     draw_captions(f, t)
-    nodes(f, t)
     return finish(f, fi)
 
 

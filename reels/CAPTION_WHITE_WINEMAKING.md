@@ -15,7 +15,7 @@ Follow for The Field Guide.
 #WSET #WineEducation #Winemaking #WhiteWine #WineStudy
 
 Sources: WSET Diploma D1 ch. 16 (pp. 180-187), ch. 14 (pp. 148-149), ch. 21; D3 pp. 44, 534, 568-569.
-Photos: Lyn Gateley (CC BY 2.0), Fabio Ingrosso (CC BY 2.0), South African Tourism (CC BY 2.0), via Wikimedia Commons.
+Photos: Missvain (CC0), Robert S. Donovan (CC BY 2.0), Lyn Gateley (CC BY 2.0), Fabio Ingrosso (CC BY 2.0), South African Tourism (CC BY 2.0), via Wikimedia Commons.
 
 ---
 ## Notes for Steve (not for posting)
@@ -24,4 +24,6 @@ Photos: Lyn Gateley (CC BY 2.0), Fabio Ingrosso (CC BY 2.0), South African Touri
 - **Fact boundaries:** "about 15°C" and "17-25°C" are D1 p. 185 (esters kept cool; warmer when fruit aromas are not the aim); recap rows lean on D3 p. 568-569 (Marlborough Sauvignon Blanc: steel, no malo, 2-3 months on lees, no oak) and D1 ch. 16/21 plus D3 p. 534 (premium Chardonnay: whole-bunch option, barrel fermentation, malo full or partial, lees ageing and stirring, French oak).
 - **Simplification flagged:** the left/right "fresh vs rich" split is a teaching shorthand. Whole-bunch pressing is about gentleness, not richness, so scene 1 uses its own headers ("Gentle" / "More extraction").
 - **Photo credit to verify:** the Boschendal cellar photo is credited "South African Tourism, CC BY 2.0" from the earlier Field Guide credits; the Commons file page was not re-checked.
+- **Music:** original Khruangbin-style groove (tremolo guitar with dotted-eighth echo, melodic bass, dry drums, soft electric piano), synthesized for this Reel; measured -14.2 LUFS, -1.9 dBTP, not listened to.
+- **Opening photos:** real glasses (pale lemon-green, medium gold); each photographer is credited on screen.
 - **Not run:** the four-designer and Social Pass reviews.

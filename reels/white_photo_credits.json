@@ -1,3 +1,22 @@
-{"wm_steel_wood.jpg": {"artist": "Lyn Gateley", "license": "CC BY 2.0"},
- "wm_crusher.jpg": {"artist": "Fabio Ingrosso", "license": "CC BY 2.0"},
- "sa_boschendal_cellar.jpg": {"artist": "South African Tourism", "license": "CC BY 2.0"}}
+{
+ "wm_steel_wood.jpg": {
+  "artist": "Lyn Gateley",
+  "license": "CC BY 2.0"
+ },
+ "wm_crusher.jpg": {
+  "artist": "Fabio Ingrosso",
+  "license": "CC BY 2.0"
+ },
+ "sa_boschendal_cellar.jpg": {
+  "artist": "South African Tourism",
+  "license": "CC BY 2.0"
+ },
+ "wm_glass_pale.jpg": {
+  "artist": "Missvain",
+  "license": "CC0"
+ },
+ "wm_glass_gold.jpg": {
+  "artist": "Robert S. Donovan",
+  "license": "CC BY 2.0"
+ }
+}
