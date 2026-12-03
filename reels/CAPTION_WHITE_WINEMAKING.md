@@ -1,4 +1,4 @@
-# Caption: White winemaking explainer Reel (77.5 s), series: In the Cellar
+# Caption: White winemaking explainer Reel (87.5 s), series: In the Cellar
 
 **Same grape. Different wine.** Five winemaker choices decide whether a white wine is lean and aromatic or rich and creamy:
 
