@@ -311,21 +311,21 @@
  "l1": {
   "text": "Fourth, the lees: spent yeast. Keep them, or not?",
   "at": 52.7,
-  "dur": 4.261,
+  "dur": 4.241,
   "speed": 1.0,
-  "phonemes": "fˈɔːɹθ, | ðə lˈiːz: spˈɛnt jˈiːst. | kˈiːp ðˌɛm, ɔːɹ nˈɑːt?",
+  "phonemes": "fˈɔːɹθ, | ðə lˈiz: spˈɛnt jˈiːst. | kˈiːp ðˌɛm, ɔːɹ nˈɑːt?",
   "pauses": [
    [
-    0.675,
-    0.446
+    0.671,
+    0.437
    ],
    [
-    2.219,
-    0.194
+    2.187,
+    0.191
    ],
    [
-    2.572,
-    0.46
+    2.553,
+    0.453
    ]
   ],
   "segs": [
@@ -337,25 +337,25 @@
    {
     "text": "the lees: spent yeast.",
     "start": 0.867,
-    "dur": 1.602
+    "dur": 1.582
    },
    {
     "text": "Keep them, or not?",
-    "start": 2.769,
+    "start": 2.749,
     "dur": 1.492
    }
   ]
  },
  "l2": {
   "text": "Lees add body and a bready note. Stirring, bâtonnage, adds more.",
-  "at": 57.241,
+  "at": 57.221,
   "dur": 3.969,
   "speed": 1.0,
-  "phonemes": "lˈiːz ˈæd bˈɑːdi ænd ɐ bɹˈɛdi nˈoʊt. stˈɜːɹɪŋ, bɑtənˈɑʒ, ˈædz mˈɔːɹ.",
+  "phonemes": "lˈiz ˈæd bˈɑːdi ænd ɐ bɹˈɛdi nˈoʊt. stˈɜːɹɪŋ, bɑtənˈɑʒ, ˈædz mˈɔːɹ.",
   "pauses": [
    [
-    1.968,
-    0.251
+    1.962,
+    0.254
    ]
   ],
   "segs": [
@@ -368,7 +368,7 @@
  },
  "l3": {
   "text": "Skip them for crisp, clean fruit.",
-  "at": 61.49,
+  "at": 61.471,
   "dur": 2.155,
   "speed": 1.0,
   "phonemes": "skˈɪp ðˌɛm fɔːɹ kɹˈɪsp, klˈiːn fɹˈuːt.",
@@ -384,7 +384,7 @@
  "o1": {
   "text": "Fifth, oak. New, old, or none?",
   "at": 65.2,
-  "dur": 5.373,
+  "dur": 4.973,
   "speed": 1.0,
   "phonemes": "fˈɪfθ, | ˈoʊk. | nˈuː, |  | ˈoʊld, |  | ɔːɹ nˈʌn?",
   "pauses": [
@@ -397,12 +397,12 @@
     0.441
    ],
    [
-    2.847,
-    0.739
+    2.747,
+    0.539
    ],
    [
-    4.179,
-    0.783
+    3.879,
+    0.583
    ]
   ],
   "segs": [
@@ -423,19 +423,19 @@
    },
    {
     "text": "old,",
-    "start": 3.191,
+    "start": 2.991,
     "dur": 0.735
    },
    {
     "text": "or none?",
-    "start": 4.526,
+    "start": 4.126,
     "dur": 0.847
    }
   ]
  },
  "o2": {
   "text": "New oak adds vanilla and clove. Old barrels add texture.",
-  "at": 70.853,
+  "at": 70.453,
   "dur": 3.472,
   "speed": 1.0,
   "phonemes": "nˈuː ˈoʊk ˈædz vɐnˈɪlə ænd klˈoʊv. ˈoʊld bˈæɹəlz ˈæd tˈɛkstʃɚ.",
@@ -455,7 +455,7 @@
  },
  "o3": {
   "text": "Staves and chips are the budget shortcut.",
-  "at": 74.605,
+  "at": 74.205,
   "dur": 2.543,
   "speed": 1.0,
   "phonemes": "stˈeɪvz ænd tʃˈɪps ɑːɹ ðə bˈʌdʒɪt ʃˈɔːɹtkʌt.",

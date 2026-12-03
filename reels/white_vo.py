@@ -42,7 +42,7 @@ LINES = [
 ]
 GAP = 0.28
 PAUSE = 0.30                                   # a breath after each number and each headline ("|" in the text)
-IPA = {"phenols": "fˈinɑlz", "Sauvignon Blanc": "sˌoʊvɪnjˈɔn blˈɑŋk", "bâtonnage": "bɑtənˈɑʒ", "malolactic": "mˌæloʊlˈæktɪk", "MLF": "ˌɛm ˌɛl ˈɛf", "M L F": "ˌɛm ˌɛl ˈɛf",
+IPA = {"lees": "lˈiz", "Lees": "lˈiz", "phenols": "fˈinɑlz", "Sauvignon Blanc": "sˌoʊvɪnjˈɔn blˈɑŋk", "bâtonnage": "bɑtənˈɑʒ", "malolactic": "mˌæloʊlˈæktɪk", "MLF": "ˌɛm ˌɛl ˈɛf", "M L F": "ˌɛm ˌɛl ˈɛf",
        "Chardonnay": "ʃˌɑɹdənˈeɪ", "Riesling": "ɹˈiːslɪŋ", "Celsius": "sˈɛlsiəs"}
 IPA_US = IPA
 
@@ -88,6 +88,9 @@ def main(outdir, voice="af_nova", lang="en-us"):
     from kokoro_onnx import Kokoro
     os.makedirs(outdir, exist_ok=True)
     k = Kokoro(f"{MODELS}/kokoro-v1.0.onnx", f"{MODELS}/voices-v1.0.bin")
+    if "+" in voice:                                                    # an equal blend of two voices: alto warmth from the first, friendliness and lift from the second
+        va, vb = voice.split("+")
+        voice = 0.5 * k.get_voice_style(va) + 0.5 * k.get_voice_style(vb)
     plan, prev_end = {}, 0.0
     for lid, text, at, end in LINES:
         at = prev_end + GAP if at is None else max(at, prev_end + 0.15)
@@ -104,8 +107,9 @@ def main(outdir, voice="af_nova", lang="en-us"):
                     segs.append(dict(text=seg.strip(), start=round(pos, 3), dur=round(len(x) / sr, 3)))
                     parts.append(x)
                     pos += len(x) / sr
-                parts.append(np.zeros(int(PAUSE * sr)))                   # every "|" is one more breath, so "||" is a longer one
-                pos += PAUSE
+                gap = PAUSE if q else PAUSE / 3.0                           # "|" is a breath; an extra "|" ("||") lengthens it to 0.4 s
+                parts.append(np.zeros(int(gap * sr)))
+                pos += gap
             s = np.concatenate(parts[:-1])
             if at + len(s) / sr <= end:
                 break
