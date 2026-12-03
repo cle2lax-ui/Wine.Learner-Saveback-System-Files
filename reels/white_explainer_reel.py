@@ -32,27 +32,40 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from reel_lib import (W, H, FPS, PHOTO_DIR, Photo, clamp, darken, finish, in_out_cubic, out_back, out_cubic, prog,  # noqa: E402
+from reel_lib import (W, H, FPS, PHOTO_DIR, Photo, clamp, darken, fill_poly, finish, in_out_cubic, out_back, out_cubic, prog,  # noqa: E402
                       round_rect, sheen, stroke_path, text, text_width, vgrad)
-from white_timing import DUR, SCENES, VO_AT, VO_DUR, VO_TEXT, VO_PAUSES, VO_ORDER  # noqa: E402
+from white_timing import DUR, SCENES, VO_AT, VO_DUR, VO_TEXT, VO_PAUSES, VO_ORDER, VO_SEGS  # noqa: E402
 import white_draw as D  # noqa: E402
+import white_glass as G  # noqa: E402
+import reel_lib  # noqa: E402
+
+# sans serif throughout: the headline faces become Archivo (condensed black / black)
+reel_lib.FONT_FILES.update({"serif_x": "ArchivoCond-Black.ttf", "serif": "ArchivoCond-Black.ttf", "serif_it": "Archivo-Bold.ttf"})
 
 GROUND, SHADE = (12, 12, 10), (7, 8, 7)
 WHITE, MUTED, GOLD, INK = (255, 255, 255), (186, 190, 180), (222, 184, 98), (28, 24, 20)
 FRESH, RICH = (172, 218, 144), (232, 186, 94)
 CHIP_FILL = (96, 84, 40)
-CHIP_Y, HEAD_Y0, NODE_Y, CREDIT_Y = 205, 318, 1598, 1558
+CHIP_Y, HEAD_Y0, NODE_Y, CREDIT_Y = 205, 318, 1598, 1884
 COLX = (285, 795)
 PY0, PY1 = 520, 1110
-FOLLOW_AT = 67.5
+FOLLOW_AT = SCENES[6][0] + 7.5
 
 
 def wt(line, word, nth=0, lead=0.0):
-    """Approximate time (s) a word is spoken: its place in the line's characters, scaled to the line's length."""
+    """Approximate time (s) a word is spoken: its place in the characters of its phrase (phrases are the pieces between the voice's pauses)."""
     txt = VO_TEXT[line]
     i = -1
     for _ in range(nth + 1):
         i = txt.index(word, i + 1)
+    segs = VO_SEGS.get(line)
+    if segs:
+        pos = 0
+        for sg in segs:
+            n = len(sg["text"])
+            if i < pos + n + 1:
+                return VO_AT[line] + sg["start"] + sg["dur"] * (max(0, i - pos) / max(n, 1)) + lead
+            pos += n + 1
     return VO_AT[line] + 0.12 + (VO_DUR[line] - 0.2) * (i / len(txt)) + lead
 
 
@@ -433,8 +446,8 @@ def s3_side(f, t, a, cx, morph, acid, bubbles):
 
 def scene3(t):
     u, Dd = t - S3, SCENES[3][1] - SCENES[3][0]
-    f = choice_frame(t, u, Dd, None, "3 · MALOLACTIC CONVERSION", ["Malo,", "or no malo?"])
-    aL = side_alpha(t, VO_AT["m2"] - 0.2, [(VO_AT["m3"] - 0.1, SCENES[3][1])])
+    f = choice_frame(t, u, Dd, None, "3 · MALOLACTIC FERMENTATION", ["MLF,", "or no MLF?"])
+    aL = side_alpha(t, VO_AT["m2"] - 0.2, [(VO_AT["m4"] - 0.1, SCENES[3][1])])
     aR = side_alpha(t, VO_AT["m2"] - 0.2, [(VO_AT["m2"] - 0.1, SCENES[3][1])])
     pa = clamp(prog(u, 0.55, 1.0)) * (1.0 - clamp(prog(u, Dd - 0.3, Dd)))
     panel(f, COLX[0], 470, pa * aL, header="SHARP MALIC ACID", hcol=FRESH, tint=FRESH)
@@ -443,13 +456,13 @@ def scene3(t):
     p = in_out_cubic(prog(t, m0, m0 + 2.6))
     s3_side(f, t, pa * aL, COLX[0] - 30, 0.0, 0.85, 0.0)
     s3_side(f, t, pa * aR, COLX[1] - 30, p, D.lerp(0.85, 0.45, p), 1.0 if 0.02 < p < 0.98 else 0.0)
-    label(f, COLX[0], 1060, "NO MALO", pa * aL)
-    label(f, COLX[1], 1060, "MALO", pa * aR)
+    label(f, COLX[0], 1060, "NO MLF", pa * aL)
+    label(f, COLX[1], 1060, "MLF", pa * aR)
     fo = 1.0 - clamp(prog(u, Dd - 0.3, Dd))
-    pills(f, COLX[1], [("LOWER ACIDITY", wt("m2", "acidity", lead=-0.1)), ("CREAMY", wt("m2", "creamy", lead=-0.2)),
-                       ("CHARDONNAY: OFTEN", wt("m3", "Chardonnay", lead=-0.1))], t, RICH, a=fo)
-    pills(f, COLX[0], [("RIESLING: NO", wt("m3", "Riesling", lead=-0.1)), ("AROMAS KEPT", wt("m3", "Riesling", lead=0.5)),
-                       ("ACIDITY STAYS HIGH", wt("m3", "no", lead=0.2))], t, FRESH, a=fo)
+    pills(f, COLX[1], [("MALIC TO LACTIC", wt("m2", "malic", lead=-0.1)), ("SOFTER, CREAMIER", wt("m2", "soft", lead=-0.1)),
+                       ("WARM + BACTERIA", wt("m3", "warmth", lead=-0.1))], t, RICH, a=fo, size=30)
+    pills(f, COLX[0], [("SULFUR DIOXIDE", wt("m4", "sulfur", lead=-0.1)), ("COLD CELLAR", wt("m4", "cold", lead=-0.1)),
+                       ("STERILE FILTER", wt("m4", "filtering", lead=-0.15))], t, FRESH, a=fo, size=30)
     vs(f, t, u, Dd)
     return f
 
@@ -549,70 +562,81 @@ def scene5(t):
 
 # ------------------------------------------------------------------------------------------ hook (frame 0 = last frame)
 HOOK_PHOTO = "wm_steel_wood.jpg"
-HOOK_CRED = "Photos: Missvain (CC0); Donovan, Gateley (CC BY 2.0)"
+
+
+def logo(f, a=1.0):
+    """'In the Cellar' lockup: a cellar-vault arch around a wine glass, with the wordmark beside it."""
+    x0, y1 = 262, 262
+    pts = [(x0 - 52, y1), (x0 - 52, y1 - 70)]
+    for k in range(1, 20):
+        th = math.pi * (1 - k / 20.0)
+        pts.append((x0 + 52 * math.cos(th), y1 - 70 - 52 * math.sin(th)))
+    pts += [(x0 + 52, y1 - 70), (x0 + 52, y1)]
+    stroke_path(f, pts, GOLD, 7, a, glow=6, glow_color=(120, 90, 30))
+    stroke_path(f, [(x0 - 74, y1), (x0 + 74, y1)], GOLD, 7, a)
+    bowl = [(x0 - 20, y1 - 96), (x0 - 22, y1 - 74)] + [(x0 + 22 * math.cos(math.pi * (1 - k / 10.0)) * 1.0, y1 - 74 + 24 * math.sin(math.pi * k / 10.0) * 1.0) for k in range(1, 10)] + [(x0 + 22, y1 - 74), (x0 + 20, y1 - 96)]
+    fill_poly(f, [(x0 - 22, y1 - 74)] + [(x0 + 22 * math.cos(math.pi * (1 - k / 10.0)), y1 - 74 + 24 * math.sin(math.pi * k / 10.0)) for k in range(0, 11)], RICH, 0.9 * a)
+    stroke_path(f, bowl, WHITE, 4, a)
+    stroke_path(f, [(x0, y1 - 50), (x0, y1 - 18), (x0 - 14, y1 - 14), (x0 + 14, y1 - 14)], WHITE, 4, a)
+    text(f, "IN THE", "condb", 42, GOLD, 360, y1 - 100, tracking=10, alpha=a)
+    text(f, "CELLAR", "black", 104, WHITE, 352, y1 - 8, tracking=2, alpha=a)
 
 
 def hook_layers(f, t, a=1.0):
-    """Two real photographs, one title: complete on frame 0. The only motion (a slow light sweep over the photos) repeats every 2 s, so the last frame equals the first."""
+    """Logo lockup, two rendered glasses, one title: complete on frame 0. The only motion (a slow light sweep over the wine) repeats every 2 s, so the last frame equals the first."""
     sweep = 0.5 + 0.5 * math.sin(2 * math.pi * (t % 2.0) / 2.0)
-    for cx, name, col, lab in ((COLX[0], "wm_glass_pale.jpg", (200, 236, 170), "LEAN & AROMATIC"), (COLX[1], "wm_glass_gold.jpg", (246, 208, 120), "RICH & CREAMY")):
-        hook_panel(f, cx, name, a, sweep)
+    logo(f, a)
+    T(f, "SAME GRAPE.", "serif_x", 124, GOLD, 540, 440, align="center", alpha=a)
+    T(f, "DIFFERENT WINE.", "serif_x", 124, WHITE, 540, 560, align="center", alpha=a)
+    T(f, "FIVE CHOICES DECIDE THE STYLE", "med", 44, WHITE, 540, 632, align="center", alpha=a)
+    for cx, wine, col, lab, sub in ((COLX[0], G.PALE, (200, 236, 170), "LEAN & AROMATIC", "PALE LEMON-GREEN"), (COLX[1], G.GOLD, (246, 208, 120), "RICH & CREAMY", "MEDIUM GOLD")):
+        hook_panel(f, cx, wine, a, sweep)
         T(f, lab, "condb", 36, col, cx, 1290, align="center", tracking=3, alpha=a)
-    T(f, "PALE LEMON-GREEN", "med", 30, WHITE, COLX[0], 1336, align="center", alpha=a)
-    T(f, "MEDIUM GOLD", "med", 30, WHITE, COLX[1], 1336, align="center", alpha=a)
-    chip(f, "HOW WHITE WINE GETS ITS STYLE", 9.0, 99.0)
-    T(f, "SAME GRAPE.", "serif_x", 104, GOLD, 540, 340, align="center", alpha=a)
-    T(f, "DIFFERENT WINE.", "serif_x", 104, WHITE, 540, 452, align="center", alpha=a)
-    T(f, "FIVE CHOICES DECIDE THE STYLE", "med", 44, WHITE, 540, 505, align="center", alpha=a)
+        T(f, sub, "med", 30, WHITE, cx, 1336, align="center", alpha=a)
 
 
 _hp = {}
-PW, PH_ = 470, 690
-PY_TOP = 545
+PW, PH_ = 410, 600
+PY_TOP = 668
 
 
-def hook_panel(f, cx, name, a, sweep):
-    if name not in _hp:
-        im = np.asarray(Image.open(f"{PHOTO_DIR}/{name}").convert("RGB").resize((PW, PH_), Image.LANCZOS), np.float32)
+def hook_panel(f, cx, wine, a, sweep):
+    if wine not in _hp:
+        im = cv2.resize(G.render(wine), (PW, PH_), interpolation=cv2.INTER_AREA)
         yy, xx = np.mgrid[0:PH_, 0:PW].astype(np.float32)
         r = 30.0
         dx = np.maximum(np.maximum(r - xx, xx - (PW - 1 - r)), 0)
         dy = np.maximum(np.maximum(r - yy, yy - (PH_ - 1 - r)), 0)
         m = np.clip(r + 0.5 - np.sqrt(dx * dx + dy * dy), 0, 1)[..., None]
-        _hp[name] = (im, m)
-    im, m = _hp[name]
+        _hp[wine] = (im, m)
+    im, m = _hp[wine]
     x0, y0 = int(cx - PW / 2), PY_TOP
-    sw = im * (1.0 + 0.05 * sweep)
+    sw = im * (1.0 + 0.04 * sweep)
     reg = f[y0:y0 + PH_, x0:x0 + PW]
     reg[:] = reg * (1 - m * a) + sw * m * a
-    cv2.rectangle(f, (x0, y0), (x0 + PW - 1, y0 + PH_ - 1), (0, 0, 0), 0)
 
 
 glass = D.glass
 
 
 def hook_base():
-    if have(HOOK_PHOTO):
-        f = ph(HOOK_PHOTO, 1.3).view(1.20, 0.42, 0.50).copy()
-    else:
-        f = np.zeros((H, W, 3), np.float32)
-        f[:] = GROUND
-    f *= 0.46
-    a = vgrad(250, 900, 0.55, 0.0) + vgrad(1150, 1500, 0.0, 0.6)
-    f *= (1 - a)
+    f = np.zeros((H, W, 3), np.float32)
+    f[:] = GROUND
+    f += vgrad(0, 1100, 0.0, 1.0) * 0.0
+    g = vgrad(0, 1500, 1.0, 0.0) * 26.0
+    f += g * np.array([1.0, 0.82, 0.55], np.float32)
     return f
 
 
 def scene0(t):
     f = hook_base()
     hook_layers(f, t)
-    credit(f, HOOK_CRED, a=0.85)
     return f
 
 
 # ------------------------------------------------------------------------------------------ recap
 R0 = SCENES[6][0]
-ROWS = [("PRESS", "Crushed fruit", "Whole-bunch option"), ("VESSEL", "Cool steel, 12–16°C", "Barrel, 17–25°C"), ("MALO", "No malo", "Malo, full or partial"),
+ROWS = [("PRESS", "Crushed fruit", "Whole-bunch option"), ("VESSEL", "Cool steel, 12–16°C", "Barrel, 17–25°C"), ("MLF", "No MLF", "MLF, full or partial"),
         ("LEES", "Lees, 2–3 months", "Lees ageing + stirring"), ("OAK", "No oak", "French oak barrels")]
 
 
@@ -655,10 +679,9 @@ def scene6(t):
         q = out_back(prog(t, FOLLOW_AT, FOLLOW_AT + 0.5))
         round_rect(f, 540 - 250 * q, 880 - 78 * q, 540 + 250 * q, 880 + 78 * q, 78, GOLD, fa)
         text(f, "FOLLOW", "cond", 110, INK, 540, 918, align="center", tracking=4, alpha=fa * min(1, q * 1.2), scale=q)
-        T(f, "for The Field Guide", "med", 52, WHITE, 540, 1030, align="center", alpha=fa)
+        T(f, "for More!  Cheers!", "med", 56, WHITE, 540, 1030, align="center", alpha=fa)
     if hook_a > 0:
         hook_layers(f, t, hook_a)
-        credit(f, HOOK_CRED, a=0.85 * hook_a)
     return f
 
 

@@ -1,5 +1,5 @@
 """Score and mix for the white-winemaking explainer Reel (70 s): the Kokoro voiceover over a laid-back, Khruangbin-style groove (clean tremolo guitar with a dotted-eighth echo, round melodic bass, dry drums, soft electric piano).
-96 BPM, one chord per 2.5-second bar, 28 bars in A dorian (Am7, D7, Am7, Fmaj7 loop); every scene cut is a bar line with a small drum fill into it. The music ducks about 7 dB under the voice.
+96 BPM, one chord per 2.5-second bar, 31 bars in A dorian (Am7, D7, Am7, Fmaj7 loop); every scene cut is a bar line with a small drum fill into it. The music ducks about 7 dB under the voice.
 Only effect: a very soft page-turn swish at each of the six cuts. Level -14 LUFS (Instagram's own target), true peak under -1.5 dBTP; measured, not heard.
 Usage: python3 white_audio.py VO_DIR OUT.wav
 """
@@ -102,8 +102,8 @@ def echo(L, Rb, delay=3 * S16, fb=0.46, n_rep=6, mix=0.55):
 CH = {"Am7": (45, [57, 60, 64, 67], [69, 72, 76, 79, 81]), "D7": (50, [57, 60, 62, 66], [69, 72, 74, 78, 81]),
       "Fmaj7": (41, [57, 60, 64, 65], [69, 72, 77, 76, 81]), "Em7": (52, [55, 59, 62, 64], [67, 71, 74, 76, 79])}
 LOOP = ["Am7", "D7", "Am7", "Fmaj7"]
-SEQ = [LOOP[i % 4] for i in range(28)]
-SEQ[27] = "Am7"
+SEQ = [LOOP[i % 4] for i in range(int(round(DUR / BAR)))]
+SEQ[-1] = "Am7"
 # 16th-note patterns per bar (position, scale degree index of the bass: 0 root, 1 octave, 2 fifth, 3 b7/approach)
 BASSP = [[(0, 0, 3), (3, 0, 1), (6, 1, 2), (8, 0, 3), (10, 2, 2), (12, 3, 2), (14, 2, 1)],
          [(0, 0, 3), (2, 0, 1), (6, 1, 2), (8, 0, 3), (11, 2, 2), (13, 3, 2), (15, 1, 1)]]

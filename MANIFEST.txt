@@ -488,6 +488,7 @@ reels/trailer_reel.py
 reels/white_audio.py
 reels/white_draw.py
 reels/white_explainer_reel.py
+reels/white_glass.py
 reels/white_photo_credits.json
 reels/white_timing.py
 reels/white_vo.py

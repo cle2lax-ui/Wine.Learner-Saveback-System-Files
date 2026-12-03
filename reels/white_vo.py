@@ -3,7 +3,7 @@ Model files (from github.com/thewh1teagle/kokoro-onnx releases, model-files-v1.0
 Each line is synthesized on its own and placed at a fixed start inside its scene; a line that would run past its window is re-synthesized slightly faster.
 Wine words (Sauvignon Blanc, bâtonnage, malolactic, malo, Chardonnay, Riesling) are given as phonemes.
 Default: American English (af_heart, lang en-us).
-Usage: python3 white_vo.py OUTDIR [voice=af_heart] [lang=en-us]     writes OUTDIR/<id>.wav (48 kHz) and white_vo_plan.json next to this file
+Usage: python3 white_vo.py OUTDIR [voice=am_michael] [lang=en-us]     writes OUTDIR/<id>.wav (48 kHz) and white_vo_plan.json next to this file
 """
 import json
 import os
@@ -26,22 +26,23 @@ LINES = [
     ("f1", "Second, | the vessel. | Cool steel, or barrel?", 17.75, 21.35),
     ("f2", "Cool steel, about fifteen degrees Celsius, keeps Sauvignon Blanc's fresh fruit.", 21.55, 25.95),
     ("f3", "Barrels add body and texture, and weave the oak in.", 26.20, 29.90),
-    ("m1", "Third, | malolactic conversion. | Yes, or no?", 30.20, 33.65),
-    ("m2", "Malo softens acidity, turning malic acid into creamy lactic.", 33.80, 37.40),
-    ("m3", "Riesling: no. Chardonnay: often yes.", 37.50, 39.90),
-    ("l1", "Fourth, | the lees: spent yeast. | Keep them, or not?", 40.20, 43.65),
-    ("l2", "Lees add body and a bready note. Stirring, bâtonnage, adds more.", 43.85, 47.35),
-    ("l3", "Skip them for crisp, clean fruit.", 47.50, 49.90),
-    ("o1", "Fifth, | oak. | New, old, or none?", 50.20, 53.05),
-    ("o2", "New oak adds vanilla and clove. Old barrels add texture.", 53.15, 57.10),
-    ("o3", "Staves and chips are the budget shortcut.", 57.30, 59.90),
-    ("r1", "One way: lean, fresh, aromatic. | The other: rich, creamy, textured.", 60.20, 64.70),
-    ("r2", "Plus skin contact, yeast, and solids.", 64.90, 67.55),
-    ("r3", "Follow for The Field Guide.", 67.80, 69.80),
+    ("m1", "Third, | malolactic fermentation: | MLF. Yes, or no?", 30.20, 34.70),
+    ("m2", "Bacteria turn sharp malic acid into soft lactic acid.", 34.90, 39.00),
+    ("m3", "To encourage it: warmth, and added bacteria.", 39.00, 42.00),
+    ("m4", "To block it: sulfur dioxide, cold, filtering.", 42.00, 44.95),
+    ("l1", "Fourth, | the lees: spent yeast. | Keep them, or not?", 45.20, 48.65),
+    ("l2", "Lees add body and a bready note. Stirring, bâtonnage, adds more.", 48.85, 52.35),
+    ("l3", "Skip them for crisp, clean fruit.", 52.50, 54.90),
+    ("o1", "Fifth, | oak. | New, || old, || or none?", 55.20, 59.75),
+    ("o2", "New oak adds vanilla and clove. Old barrels add texture.", 59.90, 63.75),
+    ("o3", "Staves and chips are the budget shortcut.", 63.95, 67.40),
+    ("r1", "One way: lean, fresh, aromatic. | The other: rich, creamy, textured.", 67.70, 72.20),
+    ("r2", "Plus skin contact, yeast, and solids.", 72.40, 75.05),
+    ("r3", "Follow for more! | Cheers!", 75.30, 77.40),
 ]
 GAP = 0.28
 PAUSE = 0.30                                   # a breath after each number and each headline ("|" in the text)
-IPA = {"Sauvignon Blanc": "sˌoʊvɪnjˈɔn blˈɑŋk", "bâtonnage": "bɑtənˈɑʒ", "malolactic": "mˌæloʊlˈæktɪk", "Malo": "mˈɑloʊ",
+IPA = {"Sauvignon Blanc": "sˌoʊvɪnjˈɔn blˈɑŋk", "bâtonnage": "bɑtənˈɑʒ", "malolactic": "mˌæloʊlˈæktɪk", "MLF": "ˌɛm ˌɛl ˈɛf", "M L F": "ˌɛm ˌɛl ˈɛf",
        "Chardonnay": "ʃˌɑɹdənˈeɪ", "Riesling": "ɹˈiːslɪŋ", "Celsius": "sˈɛlsiəs"}
 IPA_US = IPA
 
@@ -83,28 +84,35 @@ def pauses(x, sr, min_len=0.09):
     return out
 
 
-def main(outdir, voice="af_heart", lang="en-us"):
+def main(outdir, voice="am_michael", lang="en-us"):
     from kokoro_onnx import Kokoro
     os.makedirs(outdir, exist_ok=True)
     k = Kokoro(f"{MODELS}/kokoro-v1.0.onnx", f"{MODELS}/voices-v1.0.bin")
     plan, prev_end = {}, 0.0
     for lid, text, at, end in LINES:
-        at = prev_end + GAP if at is None else at
-        clean = " ".join(x.strip() for x in text.split("|"))
-        phs = [phon(k, seg.strip(), lang) for seg in text.split("|")]
+        at = prev_end + GAP if at is None else max(at, prev_end + 0.15)
+        raw = text.split("|")
+        clean = " ".join(x.strip() for x in raw if x.strip())
+        phs = [phon(k, seg.strip(), lang) if seg.strip() else "" for seg in raw]
         ph = " | ".join(phs)
         for speed in (1.0, 1.04, 1.08, 1.12, 1.16, 1.20):
-            parts = []
-            for q in phs:
-                s, sr = k.create(q, voice=voice, speed=speed, lang=lang, is_phonemes=True)
-                parts += [trim(np.asarray(s, np.float64), sr), np.zeros(int(PAUSE * sr))]
+            parts, segs, pos = [], [], 0.0
+            for q, seg in zip(phs, raw):
+                if q:
+                    s, sr = k.create(q, voice=voice, speed=speed, lang=lang, is_phonemes=True)
+                    x = trim(np.asarray(s, np.float64), sr)
+                    segs.append(dict(text=seg.strip(), start=round(pos, 3), dur=round(len(x) / sr, 3)))
+                    parts.append(x)
+                    pos += len(x) / sr
+                parts.append(np.zeros(int(PAUSE * sr)))                   # every "|" is one more breath, so "||" is a longer one
+                pos += PAUSE
             s = np.concatenate(parts[:-1])
             if at + len(s) / sr <= end:
                 break
         s48 = resample_poly(s, 2, 1)
         sf.write(f"{outdir}/{lid}.wav", s48.astype(np.float32), 48000)
         dur = len(s48) / 48000
-        plan[lid] = dict(text=clean, at=round(at, 3), dur=round(dur, 3), speed=speed, phonemes=ph, pauses=pauses(s48, 48000))
+        plan[lid] = dict(text=clean, at=round(at, 3), dur=round(dur, 3), speed=speed, phonemes=ph, pauses=pauses(s48, 48000), segs=segs)
         prev_end = at + dur
         flag = "" if prev_end <= end else "  *** OVER WINDOW ***"
         print(f"{lid:4s} at {at:6.2f}  dur {dur:5.2f}  end {prev_end:6.2f}/{end:5.2f}  speed {speed}{flag}")
