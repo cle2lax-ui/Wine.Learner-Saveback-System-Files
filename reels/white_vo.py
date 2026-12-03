@@ -3,7 +3,7 @@ Model files (from github.com/thewh1teagle/kokoro-onnx releases, model-files-v1.0
 Each line is synthesized on its own and placed at a fixed start inside its scene; a line that would run past its window is re-synthesized slightly faster.
 Wine words (Sauvignon Blanc, bâtonnage, malolactic, malo, Chardonnay, Riesling) are given as phonemes.
 Default: American English (af_heart, lang en-us).
-Usage: python3 white_vo.py OUTDIR [voice=af_nova] [lang=en-us]     writes OUTDIR/<id>.wav (48 kHz) and white_vo_plan.json next to this file
+Usage: python3 white_vo.py OUTDIR [voice=af_nova+af_heart] [lang=en-us]     writes OUTDIR/<id>.wav (48 kHz) and white_vo_plan.json next to this file
 """
 import json
 import os
@@ -40,9 +40,9 @@ LINES = [
     ("r2", "Plus skin contact, yeast, solids.", None, 87.40),
     ("r3", "Follow for more! | Cheers!", None, 87.40),
 ]
-GAP = 0.28
+GAP = 0.40
 PAUSE = 0.30                                   # a breath after each number and each headline ("|" in the text)
-IPA = {"lees": "lˈiz", "Lees": "lˈiz", "phenols": "fˈinɑlz", "Sauvignon Blanc": "sˌoʊvɪnjˈɔn blˈɑŋk", "bâtonnage": "bɑtənˈɑʒ", "malolactic": "mˌæloʊlˈæktɪk", "MLF": "ˌɛm ˌɛl ˈɛf", "M L F": "ˌɛm ˌɛl ˈɛf",
+IPA = {"lees": "lˈiːz", "Lees": "lˈiːz", "phenols": "fˈinɑlz", "Sauvignon Blanc": "sˌoʊvɪnjˈɔn blˈɑŋk", "bâtonnage": "bɑtənˈɑʒ", "malolactic": "mˌæloʊlˈæktɪk", "MLF": "ˌɛm ˌɛl ˈɛf", "M L F": "ˌɛm ˌɛl ˈɛf",
        "Chardonnay": "ʃˌɑɹdənˈeɪ", "Riesling": "ɹˈiːslɪŋ", "Celsius": "sˈɛlsiəs"}
 IPA_US = IPA
 
@@ -84,7 +84,7 @@ def pauses(x, sr, min_len=0.09):
     return out
 
 
-def main(outdir, voice="af_nova", lang="en-us"):
+def main(outdir, voice="af_nova+af_heart", lang="en-us"):
     from kokoro_onnx import Kokoro
     os.makedirs(outdir, exist_ok=True)
     k = Kokoro(f"{MODELS}/kokoro-v1.0.onnx", f"{MODELS}/voices-v1.0.bin")
@@ -96,21 +96,51 @@ def main(outdir, voice="af_nova", lang="en-us"):
         at = prev_end + GAP if at is None else max(at, prev_end + 0.15)
         raw = text.split("|")
         clean = " ".join(x.strip() for x in raw if x.strip())
-        phs = [phon(k, seg.strip(), lang) if seg.strip() else "" for seg in raw]
-        ph = " | ".join(phs)
-        for speed in (1.0, 1.03, 1.06, 1.10):
-            parts, segs, pos = [], [], 0.0
-            for q, seg in zip(phs, raw):
-                if q:
-                    s, sr = k.create(q, voice=voice, speed=speed, lang=lang, is_phonemes=True)
-                    x = trim(np.asarray(s, np.float64), sr)
-                    segs.append(dict(text=seg.strip(), start=round(pos, 3), dur=round(len(x) / sr, 3)))
-                    parts.append(x)
-                    pos += len(x) / sr
-                gap = PAUSE if q else PAUSE / 3.0                           # "|" is a breath; an extra "|" ("||") lengthens it to 0.4 s
-                parts.append(np.zeros(int(gap * sr)))
-                pos += gap
-            s = np.concatenate(parts[:-1])
+        # whole phrase in one pass so the intonation runs naturally across "First, the press." etc.
+        ph = phon(k, clean, lang)
+        # breath after each "|": (character fraction where it falls, target silence in s); an extra "|" lengthens it to 0.4 s
+        pieces, extra = [], 0
+        for seg in raw:
+            if seg.strip():
+                pieces.append([seg.strip(), 0])
+            elif pieces:
+                pieces[-1][1] += 1
+        weights = [len(phon(k, p[0], lang)) for p in pieces]
+        marks, acc = [], 0
+        for p, w in zip(pieces[:-1], weights[:-1]):
+            acc += w
+            marks.append((acc / float(sum(weights)), PAUSE + p[1] * PAUSE / 3.0))
+        for speed in (0.95, 1.0, 1.03, 1.06, 1.10):
+            s, sr = k.create(ph, voice=voice, speed=speed, lang=lang, is_phonemes=True)
+            x = trim(np.asarray(s, np.float64), sr)
+            sil = pauses(x, sr, min_len=0.05)
+            used, ins = set(), []
+            for frac, target in marks:
+                cand = [(abs(c / (len(x) / sr) - frac), i) for i, (c, l) in enumerate(sil) if i not in used]
+                cand = [c for c in cand if c[0] < 0.14]
+                if cand:
+                    _, i = min(cand)
+                    used.add(i)
+                    c, l = sil[i]
+                    ins.append((int(c * sr), max(0.0, target - l)))
+                else:                                                      # no silence there: cut at the quietest spot near the mark
+                    c0 = int(frac * len(x)); w0 = int(0.08 * sr)
+                    seg_ = np.abs(x[c0 - w0:c0 + w0]); c1 = c0 - w0 + int(np.argmin(np.convolve(seg_, np.ones(240) / 240, "same")))
+                    ins.append((c1, target))
+            ins.sort()
+            parts, last, segs, t_prev = [], 0, [], 0.0
+            out_len = 0.0
+            for (i0, add) in ins:
+                parts.append(x[last:i0]); parts.append(np.zeros(int(add * sr)))
+                seg_dur = (i0 - last) / sr
+                segs.append((t_prev, seg_dur))
+                out_len += seg_dur + add
+                t_prev = out_len
+                last = i0
+            parts.append(x[last:])
+            segs.append((t_prev, (len(x) - last) / sr))
+            s = np.concatenate(parts)
+            segs = [dict(text=p[0], start=round(st, 3), dur=round(du, 3)) for p, (st, du) in zip(pieces, segs)]
             if at + len(s) / sr <= end:
                 break
         s48 = resample_poly(s, 2, 1)

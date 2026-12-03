@@ -648,23 +648,38 @@ INTRO_CRED = "Photos: Antoine Bertier, Lyn Gateley, Rob & Lisa Meehan (CC BY 2.0
 _logo_cache = {}
 
 
-def intro_frame(t):
-    """Opening frame: three barrel photos in bands, darkened, with the In the Cellar logo superimposed. t = 0 is also the closing frame (loop)."""
-    f = hook_base()
-    bh = H // 3
-    p = clamp(t / 3.2)                                                         # a steady camera move: constant speed, no easing
-    for k, name in enumerate(INTRO):
+_band_cache = {}
+
+
+def _band(k, name):
+    if k not in _band_cache:
+        bh = H // 3
         y0, y1 = k * bh, (k + 1) * bh if k < 2 else H
-        d = 1 if k != 1 else -1                                                # neighbouring bands move in opposite directions
-        zoom = 1.12 + 0.30 * p if k != 1 else 1.46 - 0.30 * p                  # outer bands push in, the middle band pulls out
-        fx = 0.5 - d * 0.30 + d * 0.60 * p
-        fy = 0.5 + (0.12 - 0.24 * p) * (1 if k == 0 else -1 if k == 2 else 0)
-        f[y0:y1] = ph(name, 1.35, (W, y1 - y0)).view(zoom, fx, fy) * 0.52
+        _band_cache[k] = (y0, y1, ph(name, 1.35, (W, y1 - y0)).view(1.14, 0.5, 0.5) * 0.52)     # still: no animation once the photo is in place
+    return _band_cache[k]
+
+
+def intro_frame(t):
+    """Opening: the logo sits still on the dark ground from frame 0; the three barrel photos wipe in behind it (bands from alternating sides, one after another), then everything holds.
+    t = 0 (logo alone) is also the closing frame, so the loop is seamless."""
+    f = hook_base()
+    cover = np.zeros((H, 1, 1), np.float32)
+    for k, name in enumerate(INTRO):
+        y0, y1, img = _band(k, name)
+        w = int(W * in_out_cubic(prog(t, 0.2 + 0.14 * k, 0.2 + 0.14 * k + 0.6)))
+        if w <= 0:
+            continue
+        if k % 2 == 0:
+            f[y0:y1, :w] = img[:, :w]
+        else:
+            f[y0:y1, W - w:] = img[:, W - w:]
+        cover[y0:y1] = 1.0
     yy = np.arange(H, dtype=np.float32)[:, None, None]
-    f *= 1.0 - 0.45 * np.exp(-(((yy - 960.0) / 230.0) ** 2))                     # soft dark band behind the logo
-    k = 1.0 - out_cubic(clamp(prog(t, 0.0, 1.2)))
-    logo(f, 1.0, S=1.36 + 0.06 * k, cx=540.0, cy=960.0)
-    credit(f, INTRO_CRED, a=0.9)
+    f *= 1.0 - 0.45 * np.exp(-(((yy - 960.0) / 230.0) ** 2)) * cover                 # soft dark band behind the logo, only over the photos
+    logo(f, 1.0, S=1.36, cx=540.0, cy=960.0)
+    ca = clamp(prog(t, 0.6, 1.0))
+    if ca > 0:
+        credit(f, INTRO_CRED, a=0.9 * ca)
     return f
 
 
