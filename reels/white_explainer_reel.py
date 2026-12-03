@@ -652,10 +652,14 @@ def intro_frame(t):
     """Opening frame: three barrel photos in bands, darkened, with the In the Cellar logo superimposed. t = 0 is also the closing frame (loop)."""
     f = hook_base()
     bh = H // 3
-    zoom = 1.0 + 0.05 * clamp(t / 2.7)
+    p = clamp(t / 3.2)                                                         # a steady camera move: constant speed, no easing
     for k, name in enumerate(INTRO):
         y0, y1 = k * bh, (k + 1) * bh if k < 2 else H
-        f[y0:y1] = ph(name, 1.35, (W, y1 - y0)).view(zoom, 0.5, 0.5) * 0.52
+        d = 1 if k != 1 else -1                                                # neighbouring bands move in opposite directions
+        zoom = 1.12 + 0.30 * p if k != 1 else 1.46 - 0.30 * p                  # outer bands push in, the middle band pulls out
+        fx = 0.5 - d * 0.30 + d * 0.60 * p
+        fy = 0.5 + (0.12 - 0.24 * p) * (1 if k == 0 else -1 if k == 2 else 0)
+        f[y0:y1] = ph(name, 1.35, (W, y1 - y0)).view(zoom, fx, fy) * 0.52
     yy = np.arange(H, dtype=np.float32)[:, None, None]
     f *= 1.0 - 0.45 * np.exp(-(((yy - 960.0) / 230.0) ** 2))                     # soft dark band behind the logo
     k = 1.0 - out_cubic(clamp(prog(t, 0.0, 1.2)))

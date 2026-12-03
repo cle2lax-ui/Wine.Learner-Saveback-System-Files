@@ -3,7 +3,7 @@ Model files (from github.com/thewh1teagle/kokoro-onnx releases, model-files-v1.0
 Each line is synthesized on its own and placed at a fixed start inside its scene; a line that would run past its window is re-synthesized slightly faster.
 Wine words (Sauvignon Blanc, bâtonnage, malolactic, malo, Chardonnay, Riesling) are given as phonemes.
 Default: American English (af_heart, lang en-us).
-Usage: python3 white_vo.py OUTDIR [voice=am_michael] [lang=en-us]     writes OUTDIR/<id>.wav (48 kHz) and white_vo_plan.json next to this file
+Usage: python3 white_vo.py OUTDIR [voice=af_nova] [lang=en-us]     writes OUTDIR/<id>.wav (48 kHz) and white_vo_plan.json next to this file
 """
 import json
 import os
@@ -36,13 +36,13 @@ LINES = [
     ("o1", "Fifth, | oak. | New, || old, || or none?", 65.20, 77.40),
     ("o2", "New oak adds vanilla and clove. Old barrels add texture.", None, 77.40),
     ("o3", "Staves and chips are the budget shortcut.", None, 77.40),
-    ("r1", "One way: lean, fresh, aromatic. | The other: rich, creamy, textured.", 77.65, 87.40),
+    ("r1", "One way: lean, fresh, aromatic. | The other: rich, creamy, textured.", 77.55, 87.40),
     ("r2", "Plus skin contact, yeast, solids.", None, 87.40),
     ("r3", "Follow for more! | Cheers!", None, 87.40),
 ]
 GAP = 0.28
 PAUSE = 0.30                                   # a breath after each number and each headline ("|" in the text)
-IPA = {"Sauvignon Blanc": "sˌoʊvɪnjˈɔn blˈɑŋk", "bâtonnage": "bɑtənˈɑʒ", "malolactic": "mˌæloʊlˈæktɪk", "MLF": "ˌɛm ˌɛl ˈɛf", "M L F": "ˌɛm ˌɛl ˈɛf",
+IPA = {"phenols": "fˈinɑlz", "Sauvignon Blanc": "sˌoʊvɪnjˈɔn blˈɑŋk", "bâtonnage": "bɑtənˈɑʒ", "malolactic": "mˌæloʊlˈæktɪk", "MLF": "ˌɛm ˌɛl ˈɛf", "M L F": "ˌɛm ˌɛl ˈɛf",
        "Chardonnay": "ʃˌɑɹdənˈeɪ", "Riesling": "ɹˈiːslɪŋ", "Celsius": "sˈɛlsiəs"}
 IPA_US = IPA
 
@@ -84,7 +84,7 @@ def pauses(x, sr, min_len=0.09):
     return out
 
 
-def main(outdir, voice="am_michael", lang="en-us"):
+def main(outdir, voice="af_nova", lang="en-us"):
     from kokoro_onnx import Kokoro
     os.makedirs(outdir, exist_ok=True)
     k = Kokoro(f"{MODELS}/kokoro-v1.0.onnx", f"{MODELS}/voices-v1.0.bin")
