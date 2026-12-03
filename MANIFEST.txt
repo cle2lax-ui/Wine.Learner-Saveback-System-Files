@@ -354,6 +354,9 @@ photos/gtr_cornas_blade.jpg
 photos/gtr_cornas_reveal.jpg
 photos/gtr_willamette_blade.jpg
 photos/gtr_willamette_reveal.jpg
+photos/intro_botti.jpg
+photos/intro_gazin.jpg
+photos/intro_harvest.jpg
 photos/nr_ampuis_parcelles.jpg
 photos/nr_cellar_foudre.jpg
 photos/nr_cellar_pour.jpg

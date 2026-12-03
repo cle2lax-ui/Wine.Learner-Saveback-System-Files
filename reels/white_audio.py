@@ -1,5 +1,5 @@
 """Score and mix for the white-winemaking explainer Reel (70 s): the Kokoro voiceover over a laid-back, Khruangbin-style groove (clean tremolo guitar with a dotted-eighth echo, round melodic bass, dry drums, soft electric piano).
-96 BPM, one chord per 2.5-second bar, 31 bars in A dorian (Am7, D7, Am7, Fmaj7 loop); every scene cut is a bar line with a small drum fill into it. The music ducks about 7 dB under the voice.
+96 BPM, one chord per 2.5-second bar, 32 bars in A dorian (Am7, D7, Am7, Fmaj7 loop); every scene cut is a bar line with a small drum fill into it; 32 bars. The music ducks about 7 dB under the voice.
 Only effect: a very soft page-turn swish at each of the six cuts. Level -14 LUFS (Instagram's own target), true peak under -1.5 dBTP; measured, not heard.
 Usage: python3 white_audio.py VO_DIR OUT.wav
 """
@@ -157,6 +157,9 @@ def music():
     sw = lp(hp(A.whoosh(0.5, 200, 2400, 0.5), 150), 2200)
     for a, _ in SCENES[1:]:
         S.place_st(L, Rb, sw, a + 0.02, 0.05, 0.0)
+    wsw = lp(hp(A.whoosh(0.7, 200, 3200, 0.6), 120), 2800)
+    S.place_st(L, Rb, wsw, 1.55, 0.10, 0.0)                               # the photo wipe in
+    S.place_st(L, Rb, wsw, 2.45, 0.08, 0.0)                               # and out
     L, Rb = S.reverb([L, Rb], rt60=1.4, wet=0.22)                          # a small, spring-like room
     n = int(DUR * SR)
     t = np.arange(n) / SR

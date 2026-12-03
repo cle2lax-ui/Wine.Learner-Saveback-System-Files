@@ -15,7 +15,7 @@ Follow for More! Cheers!
 #WSET #WineEducation #Winemaking #WhiteWine #WineStudy
 
 Sources: WSET Diploma D1 ch. 16 (pp. 180-187), ch. 14 (pp. 148-149), ch. 21; D3 pp. 44, 534, 568-569.
-Photos: Fabio Ingrosso (CC BY 2.0), South African Tourism (CC BY 2.0), via Wikimedia Commons. The opening glasses are rendered illustrations, not photographs.
+Photos: Stefano Lubiana, Antoine Bertier, Rob & Lisa Meehan (CC BY 2.0, opening wipe); Fabio Ingrosso (CC BY 2.0), South African Tourism (CC BY 2.0), via Wikimedia Commons. The opening glasses are rendered illustrations, not photographs.
 
 ---
 ## Notes for Steve (not for posting)
@@ -25,5 +25,5 @@ Photos: Fabio Ingrosso (CC BY 2.0), South African Tourism (CC BY 2.0), via Wikim
 - **Simplification flagged:** the left/right "fresh vs rich" split is a teaching shorthand. Whole-bunch pressing is about gentleness, not richness, so scene 1 uses its own headers ("Gentle" / "More extraction").
 - **Photo credit to verify:** the Boschendal cellar photo is credited "South African Tourism, CC BY 2.0" from the earlier Field Guide credits; the Commons file page was not re-checked.
 - **Music:** original Khruangbin-style groove (tremolo guitar with dotted-eighth echo, melodic bass, dry drums, soft electric piano), synthesized for this Reel; measured -14.2 LUFS, -1.9 dBTP, not listened to.
-- **Opening:** the "In the Cellar" logo lockup over two identical rendered glasses (pale lemon-green, medium gold); sans serif type throughout; narrator is the Kokoro male voice am_michael.
+- **Opening:** the logo alone on a blank slide, then a three-photo wipe (vineyard harvest, barrel room, old oak cellar) into the cover; the closing frame returns to the logo slide so the loop is seamless. The cover has the "In the Cellar" logo lockup over two identical rendered glasses (pale lemon-green, medium gold); sans serif type throughout; narrator is the Kokoro male voice am_michael.
 - **Not run:** the four-designer and Social Pass reviews.

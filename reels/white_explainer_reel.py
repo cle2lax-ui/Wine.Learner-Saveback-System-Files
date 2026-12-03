@@ -564,22 +564,33 @@ def scene5(t):
 HOOK_PHOTO = "wm_steel_wood.jpg"
 
 
-def logo(f, a=1.0):
-    """'In the Cellar' lockup: a cellar-vault arch around a wine glass, with the wordmark beside it."""
+def logo(f, a=1.0, S=1.0, cx=503.0, cy=195.0):
+    """'In the Cellar' lockup (arched cellar vault around a wine glass, wordmark beside it). Drawn about (cx, cy) at scale S; S=1 is the cover size."""
+    X = lambda x: cx + (x - 503.0) * S
+    Y = lambda y: cy + (y - 195.0) * S
+    P = lambda x, y: (X(x), Y(y))
     x0, y1 = 262, 262
-    pts = [(x0 - 52, y1), (x0 - 52, y1 - 70)]
+    pts = [P(x0 - 52, y1), P(x0 - 52, y1 - 70)]
     for k in range(1, 20):
         th = math.pi * (1 - k / 20.0)
-        pts.append((x0 + 52 * math.cos(th), y1 - 70 - 52 * math.sin(th)))
-    pts += [(x0 + 52, y1 - 70), (x0 + 52, y1)]
-    stroke_path(f, pts, GOLD, 7, a, glow=6, glow_color=(120, 90, 30))
-    stroke_path(f, [(x0 - 74, y1), (x0 + 74, y1)], GOLD, 7, a)
-    bowl = [(x0 - 20, y1 - 96), (x0 - 22, y1 - 74)] + [(x0 + 22 * math.cos(math.pi * (1 - k / 10.0)) * 1.0, y1 - 74 + 24 * math.sin(math.pi * k / 10.0) * 1.0) for k in range(1, 10)] + [(x0 + 22, y1 - 74), (x0 + 20, y1 - 96)]
-    fill_poly(f, [(x0 - 22, y1 - 74)] + [(x0 + 22 * math.cos(math.pi * (1 - k / 10.0)), y1 - 74 + 24 * math.sin(math.pi * k / 10.0)) for k in range(0, 11)], RICH, 0.9 * a)
-    stroke_path(f, bowl, WHITE, 4, a)
-    stroke_path(f, [(x0, y1 - 50), (x0, y1 - 18), (x0 - 14, y1 - 14), (x0 + 14, y1 - 14)], WHITE, 4, a)
-    text(f, "IN THE", "condb", 42, GOLD, 360, y1 - 100, tracking=10, alpha=a)
-    text(f, "CELLAR", "black", 104, WHITE, 352, y1 - 8, tracking=2, alpha=a)
+        pts.append(P(x0 + 52 * math.cos(th), y1 - 70 - 52 * math.sin(th)))
+    pts += [P(x0 + 52, y1 - 70), P(x0 + 52, y1)]
+    stroke_path(f, pts, GOLD, 7 * S, a, glow=6 * S, glow_color=(120, 90, 30))
+    stroke_path(f, [P(x0 - 74, y1), P(x0 + 74, y1)], GOLD, 7 * S, a)
+    arc = [P(x0 + 22 * math.cos(math.pi * (1 - k / 10.0)), y1 - 74 + 24 * math.sin(math.pi * k / 10.0)) for k in range(0, 11)]
+    fill_poly(f, [P(x0 - 22, y1 - 74)] + arc, RICH, 0.9 * a)
+    stroke_path(f, [P(x0 - 20, y1 - 96), P(x0 - 22, y1 - 74)] + arc[1:-1] + [P(x0 + 22, y1 - 74), P(x0 + 20, y1 - 96)], WHITE, 4 * S, a)
+    stroke_path(f, [P(x0, y1 - 50), P(x0, y1 - 18), P(x0 - 14, y1 - 14), P(x0 + 14, y1 - 14)], WHITE, 4 * S, a)
+    text(f, "IN THE", "condb", int(42 * S), GOLD, X(360), Y(y1 - 100), tracking=10 * S, alpha=a)
+    text(f, "CELLAR", "black", int(104 * S), WHITE, X(352), Y(y1 - 8), tracking=2 * S, alpha=a)
+
+
+def logo_slide(t=99.0):
+    """The blank opening slide: the logo alone on the dark ground. It settles from a slightly larger size; at t >= 1.2 (and in the closing frames) it sits at 1.04."""
+    f = hook_base()
+    k = 1.0 - out_cubic(clamp(prog(t, 0.0, 1.2)))
+    logo(f, 1.0, S=1.36 + 0.06 * k, cx=540.0, cy=930)
+    return f
 
 
 def hook_layers(f, t, a=1.0):
@@ -628,9 +639,38 @@ def hook_base():
     return f
 
 
+INTRO = ("intro_harvest.jpg", "intro_gazin.jpg", "intro_botti.jpg")
+IN0, HOLD, OUT0, BD = 1.6, 2.40, 2.5, 0.5       # logo slide until IN0; bands slide in, cover is set up underneath at HOLD, bands slide out from OUT0
+INTRO_CRED = "Photos: Stefano Lubiana, Antoine Bertier, Rob & Lisa Meehan (CC BY 2.0)"
+_logo_cache = {}
+
+
+def intro_bands(f, t):
+    bh = H // 3
+    for k, name in enumerate(INTRO):
+        pin = in_out_cubic(prog(t, IN0 + 0.12 * k, IN0 + 0.12 * k + BD))
+        pout = in_out_cubic(prog(t, OUT0 + 0.12 * k, OUT0 + 0.12 * k + BD))
+        xr, xl = int(W * pin), int(W * pout)
+        if xr - xl <= 0:
+            continue
+        y0, y1 = k * bh, (k + 1) * bh if k < 2 else H
+        img = ph(name, 1.35, (W, y1 - y0)).view(1.0 + 0.05 * clamp(prog(t, IN0, OUT0 + 1.0)), 0.5, 0.5)
+        img = img * 0.82
+        f[y0:y1, xl:xr] = img[:, xl:xr]
+        cv2.line(f, (xr, y0), (xr, y1), GOLD, 4, cv2.LINE_AA) if 0 < xr < W else None
+    ca = clamp(prog(t, IN0 + 0.4, IN0 + 0.8)) * (1.0 - clamp(prog(t, OUT0 + 0.2, OUT0 + 0.6)))
+    if ca > 0:
+        credit(f, INTRO_CRED, a=ca)
+
+
 def scene0(t):
-    f = hook_base()
-    hook_layers(f, t)
+    if t < HOLD:
+        f = logo_slide(t)
+    else:
+        f = hook_base()
+        hook_layers(f, t)
+    if IN0 <= t < OUT0 + BD + 0.4:
+        intro_bands(f, t)
     return f
 
 
@@ -681,7 +721,9 @@ def scene6(t):
         text(f, "FOLLOW", "cond", 110, INK, 540, 918, align="center", tracking=4, alpha=fa * min(1, q * 1.2), scale=q)
         T(f, "for More!  Cheers!", "med", 56, WHITE, 540, 1030, align="center", alpha=fa)
     if hook_a > 0:
-        hook_layers(f, t, hook_a)
+        if 'end' not in _logo_cache:
+            _logo_cache['end'] = logo_slide(0.0)
+        f[:] = f * (1 - hook_a) + _logo_cache['end'] * hook_a
     return f
 
 
