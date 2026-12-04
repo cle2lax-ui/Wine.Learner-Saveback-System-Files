@@ -32,12 +32,23 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from reel_lib import (W, H, FPS, PHOTO_DIR, Photo, clamp, darken, fill_poly, finish, in_out_cubic, out_back, out_cubic, prog,  # noqa: E402
-                      round_rect, sheen, stroke_path, text, text_width, vgrad)
+from reel_lib import (W, H, FPS, PHOTO_DIR, Photo, clamp, darken, finish, in_out_cubic, out_back, out_cubic, prog,  # noqa: E402
+                      sheen, text as _text0, text_width, vgrad)
 from white_timing import DUR, SCENES, VO_AT, VO_DUR, VO_TEXT, VO_PAUSES, VO_ORDER, VO_SEGS  # noqa: E402
 import white_draw as D  # noqa: E402
+from white_draw import fill_poly, round_rect, stroke_path  # noqa: E402  (these honour the D.zoom view transform)
 import white_glass as G  # noqa: E402
 import reel_lib  # noqa: E402
+
+def text(dst, txt, fname, size, color, x, y, **kw):
+    """reel_lib.text, honouring the D.zoom view transform (position, size and tracking scale together)."""
+    if D._Z is not None:
+        x, y = D.zp(x, y)
+        size = int(round(size * D._Z[2]))
+        if kw.get("tracking"):
+            kw["tracking"] = kw["tracking"] * D._Z[2]
+    return _text0(dst, txt, fname, size, color, x, y, **kw)
+
 
 # sans serif throughout: the headline faces become Archivo (condensed black / black)
 reel_lib.FONT_FILES.update({"serif_x": "ArchivoCond-Black.ttf", "serif": "ArchivoCond-Black.ttf", "serif_it": "Archivo-Bold.ttf"})
@@ -48,7 +59,12 @@ FRESH, RICH = (172, 218, 144), (232, 186, 94)
 CHIP_FILL = (96, 84, 40)
 CHIP_Y, HEAD_Y0, NODE_Y, CREDIT_Y = 205, 318, 1598, 1884
 COLX = (285, 795)
-PY0, PY1 = 520, 1110
+PY0, PY1 = 500, 1195                                   # panels, the art inside them (scaled about its source centre), the label under it, then the pills
+ART_SRC, ART_Y, LABEL_Y, PILL_Y0, PILL_STEP, VS_Y = 790, 840, 1150, 1220, 66, 847
+
+
+def art(cx, s=1.15):
+    return D.zoom(cx, ART_SRC, s, cx, ART_Y)
 FOLLOW_AT = SCENES[6][0] + 7.5
 
 
@@ -139,6 +155,7 @@ def chip(dst, label, u, Dd, y=CHIP_Y, delay=0.0, fill=CHIP_FILL):
 
 def headline(dst, lines, u, Dd, y0=HEAD_Y0, size=84, delay=0.12, colors=(GOLD, WHITE)):
     for i, ln in enumerate(lines):
+        ln = ln.replace(" ", "  ")                    # the condensed face sets its word space too tight
         s = fit(ln, "serif_x", size, 980, floor=60)
         p = out_cubic(prog(u, delay + 0.08 * i, delay + 0.55 + 0.08 * i))
         T(dst, ln, "serif_x", s, colors[min(i, len(colors) - 1)], 540 + (1 - p) * 70, y0 + i * (size + 8), align="center",
@@ -206,7 +223,7 @@ def panel(f, cx, w, a, y0=PY0, y1=PY1, tint=None, header=None, hcol=WHITE):
         text(f, header, "condb", 32, hcol, cx, y0 + 62, align="center", tracking=3, alpha=a)
 
 
-def label(f, cx, y, txt, a, col=WHITE, size=56):
+def label(f, cx, y, txt, a, col=WHITE, size=60):
     s = fit(txt, "cond", size, 440, 1)
     T(f, txt, "cond", s, col, cx, y, align="center", tracking=1, alpha=a)
 
@@ -221,7 +238,7 @@ def pill(f, cx, y, txt, t, t0, col, ink=INK, size=34, a=1.0):
     text(f, txt, "condb", size, ink, cx, y + 27 + size * 0.36, align="center", tracking=2, alpha=min(1, q * 1.2) * a, scale=q)
 
 
-def pills(f, cx, items, t, col, y0=1140, step=66, a=1.0, size=34):
+def pills(f, cx, items, t, col, y0=PILL_Y0, step=PILL_STEP, a=1.0, size=34):
     for k, (txt, t0) in enumerate(items):
         pill(f, cx, y0 + k * step, txt, t, t0, col, size=size, a=a)
 
@@ -231,14 +248,22 @@ def vs(f, t, u, Dd):
     if q <= 0:
         return
     r = 44 * q
-    cv2.circle(f, (540, 822), int(r), GOLD, -1, cv2.LINE_AA)
-    text(f, "VS", "black", 40, INK, 540, 836, align="center", alpha=min(1, q), scale=q)
+    cv2.circle(f, (540, VS_Y), int(r), GOLD, -1, cv2.LINE_AA)
+    text(f, "VS", "black", 40, INK, 540, VS_Y + 14, align="center", alpha=min(1, q), scale=q)
 
 
 def choice_frame(t, u, Dd, bg, chip_txt, head, bgkw=None):
-    f = backdrop(bg, **(bgkw or dict(zoom=1.0, fx=0.5, fy=0.5, dark=0.34)))
-    shade(f, top=0.55, bottom=0.78)
-    darken(f, np.full((H, 1, 1), 0.30, np.float32), SHADE)
+    """The scene's photo opens nearly bright and sharp, then settles into the dim, soft backdrop as the panels arrive."""
+    kw = dict(bgkw or dict(zoom=1.0, fx=0.5, fy=0.5, dark=0.34))
+    p = in_out_cubic(prog(u, 0.3, 1.3))
+    dim = backdrop(bg, **kw)
+    if p < 1.0 and have(bg or ""):
+        bright = backdrop(bg, **dict(kw, dark=0.80, sigma=2))
+        f = bright * (1 - p) + dim * p
+    else:
+        f = dim
+    shade(f, top=0.55, bottom=0.78 * p)
+    darken(f, np.full((H, 1, 1), 0.30 * (0.30 + 0.70 * p), np.float32), SHADE)
     chip(f, chip_txt, u, Dd)
     headline(f, head, u, Dd)
     return f
@@ -246,6 +271,9 @@ def choice_frame(t, u, Dd, bg, chip_txt, head, bgkw=None):
 
 # ------------------------------------------------------------------------------------------ scene 1: press
 S1 = SCENES[1][0]
+
+
+OAK_WOOD, OAK_WOOD_DK = (178, 122, 66), (120, 76, 38)
 
 
 def s1_left(f, t, a):
@@ -257,15 +285,31 @@ def s1_left(f, t, a):
     plate_bot = D.lerp(662, 850 - full_h * 0.46 - 4, e)
     sy = clamp((base - plate_bot) / full_h, 0.46, 1.0)
     top = base - full_h * sy
+    D.floor_shadow(f, cx, base + 40, 150, a)
     round_rect(f, cx - 118, 640, cx + 118, base, 8, (12, 18, 16), 0.85 * a)
     D.bunch(f, cx, top, rad, a, sy=sy, stem=True)
-    D.steel_body(f, cx - 136, 618, cx - 118, base + 14, 8, a)
-    D.steel_body(f, cx + 118, 618, cx + 136, base + 14, 8, a)
-    D.steel_body(f, cx - 146, base, cx + 146, base + 24, 10, a)
+    # slatted basket: wooden staves with gaps that show the fruit, three steel hoops
+    for k in range(13):
+        x = cx - 112 + k * (224 / 12.0)
+        stroke_path(f, [(x, 640), (x, base)], OAK_WOOD if k % 2 else OAK_WOOD_DK, 11, 0.96 * a)
+        stroke_path(f, [(x - 3, 640), (x - 3, base)], (255, 226, 170), 2, 0.22 * a)
+    for yy in (668, 745, 822):
+        stroke_path(f, [(cx - 124, yy + 3), (cx + 124, yy + 3)], (20, 22, 26), 12, 0.5 * a)
+        stroke_path(f, [(cx - 124, yy), (cx + 124, yy)], (96, 108, 120), 10, a)
+        stroke_path(f, [(cx - 124, yy - 3), (cx + 124, yy - 3)], (214, 224, 232), 2, 0.7 * a)
+    # base plate with a spout and the juice running out
+    round_rect(f, cx - 150, base, cx + 150, base + 26, 8, OAK_WOOD_DK, a)
+    round_rect(f, cx - 150, base, cx + 150, base + 8, 4, (214, 160, 96), 0.55 * a)
+    round_rect(f, cx - 12, base + 22, cx + 12, base + 44, 5, D.STEEL_MID, a)
+    # pressing plate, screw with threads, and the cross bar
     D.steel_body(f, cx - 112, plate_bot - 24, cx + 112, plate_bot, 8, a)
-    D.steel_body(f, cx - 12, 590, cx + 12, plate_bot - 22, 4, a)
+    round_rect(f, cx - 112, plate_bot - 24, cx + 112, plate_bot - 14, 5, OAK_WOOD, 0.9 * a)
+    D.steel_body(f, cx - 12, 580, cx + 12, plate_bot - 22, 4, a)
+    for yy in range(int(590), int(plate_bot - 26), 14):
+        stroke_path(f, [(cx - 12, yy), (cx + 12, yy + 5)], (40, 46, 54), 2, 0.8 * a)
+    D.steel_body(f, cx - 78, 566, cx + 78, 590, 8, a)
     tub_y0, tub_y1 = 905, 990
-    round_rect(f, cx - 104, tub_y0, cx + 104, tub_y1, 16, (230, 236, 232), 0.18 * a)
+    round_rect(f, cx - 104, tub_y0, cx + 104, tub_y1, 16, (230, 236, 232), 0.06 * a)
     lvl = clamp(prog(t, t0 + 0.6, t0 + 4.0)) * 0.72
     if lvl > 0:
         D.grad_poly(f, D.rr_pts(cx - 100, D.lerp(tub_y1 - 4, tub_y0 + 8, lvl), cx + 100, tub_y1 - 4, 12), [(0, D.JUICE), (1, D.JUICE_DEEP)], a)
@@ -275,7 +319,7 @@ def s1_left(f, t, a):
             ph_ = (t * 1.3 + k * 0.31) % 1.0
             dx = (k - 3) * 22
             D.ellipse(f, cx + dx, base + 28 + ph_ * (tub_y0 + 20 - base - 28), 4, 7, D.JUICE, 0.85 * a * clamp((1 - sy) * 8))
-    round_rect(f, cx - 104, tub_y0, cx + 104, tub_y1, 16, (255, 255, 255), 0.0)
+    D.glass_tub(f, cx, tub_y0, tub_y1, 208, a)
 
 
 def s1_right(f, t, a):
@@ -298,7 +342,8 @@ def s1_right(f, t, a):
         by = D.lerp(608, 690, in_out_cubic(drop))
         D.bunch(f, cx, by, 9, a * (1.0 - clamp(prog(drop, 0.7, 1.0))), sy=1.0, stem=True, sl=0.55)
     tub_y0, tub_y1 = 905, 1000
-    round_rect(f, cx - 130, tub_y0, cx + 130, tub_y1, 20, (230, 236, 232), 0.18 * a)
+    D.floor_shadow(f, cx, 1030, 140, a * 0.7)
+    round_rect(f, cx - 130, tub_y0, cx + 130, tub_y1, 20, (230, 236, 232), 0.06 * a)
     lv1 = clamp(prog(t, t0 + 1.0, t0 + 2.2)) * 0.40
     lv2 = clamp(prog(t, t0 + 2.0, t0 + 3.2)) * 0.30
     y_b = tub_y1 - 5
@@ -325,6 +370,7 @@ def s1_right(f, t, a):
             sy_ = drum_cy - 30 + p * 30 - math.sin(p * math.pi) * 60 + p * p * 120
             ang = (k * 0.9 + p * 7)
             stroke_path(f, [(sx - 20 * math.cos(ang), sy_ - 20 * math.sin(ang)), (sx + 20 * math.cos(ang), sy_ + 20 * math.sin(ang))], (112, 84, 50), 6, a * (1.0 - clamp(prog(p, 0.7, 1.0))))
+    D.glass_tub(f, cx, tub_y0, tub_y1, 260, a)
 
 
 def mix_(a, b, p):
@@ -340,10 +386,12 @@ def scene1(t):
     pa = clamp(prog(u, 0.55, 1.0)) * (1.0 - clamp(prog(u, Dd - 0.3, Dd)))
     for i, (cx, al, hdr, hc, tint) in enumerate(((COLX[0], aL, "GENTLE", FRESH, FRESH), (COLX[1], aR, "MORE EXTRACTION", RICH, RICH))):
         panel(f, cx, 470, pa * al, header=hdr, hcol=hc, tint=tint)
-    s1_left(f, t, pa * aL)
-    s1_right(f, t, pa * aR)
-    label(f, COLX[0], 1060, "WHOLE BUNCH", pa * aL)
-    label(f, COLX[1], 1060, "DESTEM + CRUSH", pa * aR)
+    with art(COLX[0]):
+        s1_left(f, t, pa * aL)
+    with art(COLX[1]):
+        s1_right(f, t, pa * aR)
+    label(f, COLX[0], LABEL_Y, "WHOLE BUNCH", pa * aL)
+    label(f, COLX[1], LABEL_Y, "DESTEM + CRUSH", pa * aR)
     fo = 1.0 - clamp(prog(u, Dd - 0.3, Dd))
     pills(f, COLX[0], [("FEWER PHENOLS", wt("p2", "phenols", lead=-0.15)), ("LITTLE OXYGEN", wt("p2", "oxygen", lead=-0.1)),
                        ("HAND-PICKED ONLY", wt("p2", "oxygen", lead=0.9))], t, FRESH, a=fo)
@@ -371,7 +419,7 @@ def s2_left(f, t, a):
     cx = COLX[0]
     D.tank(f, cx, 650, 905, 190, 0.80, [(0, D.WINE_PALE), (1, D.JUICE)], t, a, cold=1.0, bubble_rate=1.5)
     D.thermometer(f, cx + 128, 655, 850, 0.20, (120, 210, 255), a)
-    T(f, "15°C", "cond", 62, (150, 220, 255), cx, 965, align="center", alpha=a, tracking=1)
+    T(f, "15°C", "cond", 62, (150, 220, 255), cx, 1004, align="center", alpha=a, tracking=1)
     on = clamp(prog(t, VO_AT["f2"] + 1.0, VO_AT["f2"] + 1.8))
     aroma(f, cx, 650, t, a * (0.35 + 0.65 * on))
 
@@ -379,9 +427,9 @@ def s2_left(f, t, a):
 def s2_right(f, t, a):
     cx = COLX[1]
     w = clamp(prog(t, VO_AT["f3"], VO_AT["f3"] + 0.8))
-    D.barrel(f, cx, 770, 250, 290, [(0, (240, 206, 112)), (1, (200, 150, 62))], D.OAK, a, level=0.78, t=t, wave=w)
+    D.barrel(f, cx, 770, 250, 290, [(0, (240, 206, 112)), (1, (200, 150, 62))], D.OAK_NEW, a, level=0.78, t=t, wave=w)
     D.thermometer(f, cx + 150, 655, 850, 0.50, (255, 176, 90), a)
-    T(f, "17–25°C", "cond", 62, (255, 196, 120), cx, 965, align="center", alpha=a, tracking=1)
+    T(f, "17–25°C", "cond", 62, (255, 196, 120), cx, 1004, align="center", alpha=a, tracking=1)
     for k in range(6):
         ph_ = (t * 0.25 + k * 0.17) % 1.0
         D.ellipse(f, cx - 70 + k * 28, 880 - ph_ * 180, 4, 4, (255, 255, 235), 0.4 * a * math.sin(math.pi * ph_))
@@ -395,10 +443,12 @@ def scene2(t):
     pa = clamp(prog(u, 0.55, 1.0)) * (1.0 - clamp(prog(u, Dd - 0.3, Dd)))
     panel(f, COLX[0], 470, pa * aL, header="FRESH & FRUITY", hcol=FRESH, tint=FRESH)
     panel(f, COLX[1], 470, pa * aR, header="RICH & TEXTURED", hcol=RICH, tint=RICH)
-    s2_left(f, t, pa * aL)
-    s2_right(f, t, pa * aR)
-    label(f, COLX[0], 1060, "STAINLESS STEEL", pa * aL)
-    label(f, COLX[1], 1060, "OAK BARREL", pa * aR)
+    with art(COLX[0]):
+        s2_left(f, t, pa * aL)
+    with art(COLX[1]):
+        s2_right(f, t, pa * aR)
+    label(f, COLX[0], LABEL_Y, "STAINLESS STEEL", pa * aL)
+    label(f, COLX[1], LABEL_Y, "OAK BARREL", pa * aR)
     fo = 1.0 - clamp(prog(u, Dd - 0.3, Dd))
     pills(f, COLX[0], [("ABOUT 15°C", wt("f2", "fifteen", lead=-0.2)), ("FRUITY & FLORAL", wt("f2", "fresh", lead=-0.2)),
                        ("SAUVIGNON BLANC", wt("f2", "fruit", lead=0.2))], t, FRESH, a=fo)
@@ -414,11 +464,12 @@ S3 = SCENES[3][0]
 _PTS = D.rng_pts(13, 7)
 
 
-def beaker(f, cx, a):
-    round_rect(f, cx - 124, 612, cx + 124, 912, 22, (236, 242, 240), 0.14 * a)
-    D.grad_poly(f, D.rr_pts(cx - 118, 690, cx + 118, 906, 18), [(0, (226, 232, 150)), (1, (214, 190, 96))], 0.30 * a)
-    stroke_path(f, D.rr_pts(cx - 124, 612, cx + 124, 912, 22) + [D.rr_pts(cx - 124, 612, cx + 124, 912, 22)[0]], (236, 242, 240), 3, 0.65 * a)
-    D.ellipse(f, cx, 690, 118, 6, (255, 252, 220), 0.40 * a)
+MLF_WINE = [(0, (104, 112, 62)), (1, (92, 80, 42))]
+
+
+def beaker(f, cx, a, t=0.0):
+    """The MLF vessel: a small steel tank with a dark olive wine window the acid crystals and bacteria show up in."""
+    D.tank(f, cx, 640, 905, 236, 0.92, MLF_WINE, t, a, bubbles=False, jacket=False, cone=0.16)
 
 
 def gauge(f, x, frac, a, col):
@@ -429,10 +480,10 @@ def gauge(f, x, frac, a, col):
 
 
 def s3_side(f, t, a, cx, morph, acid, bubbles):
-    beaker(f, cx, a)
+    beaker(f, cx, a, t)
     for k, (rx, ry, ph_, sp) in enumerate(_PTS):
-        px = cx - 84 + rx * 168 + math.sin(t * (0.7 + sp * 0.6) + ph_ * 6) * 14
-        py = 730 + ry * 150 + math.cos(t * (0.6 + sp * 0.5) + ph_ * 5) * 12
+        px = cx - 82 + rx * 164 + math.sin(t * (0.7 + sp * 0.6) + ph_ * 6) * 12
+        py = 700 + ry * 130 + math.cos(t * (0.6 + sp * 0.5) + ph_ * 5) * 10
         col = D.mix((196, 224, 72), (250, 234, 196), morph)
         pts = D.poly_morph(px, py, 17 - 2 * morph, morph, ph_ * 6 + t * (0.5 + sp * 0.4))
         D.fill_poly(f, pts, col, 0.95 * a)
@@ -440,13 +491,13 @@ def s3_side(f, t, a, cx, morph, acid, bubbles):
     if bubbles > 0:
         for k in range(10):
             ph_ = (t * 0.45 + k * 0.211) % 1.0
-            D.ellipse(f, cx - 90 + ((k * 0.618) % 1.0) * 180, 880 - ph_ * 250, 4 + k % 3, 4 + k % 3, (255, 255, 245), 0.7 * a * bubbles * math.sin(math.pi * ph_) ** 0.5)
-    gauge(f, cx + 172, acid, a, D.mix((186, 214, 80), (240, 226, 190), 1 - acid / 0.85))
+            D.ellipse(f, cx - 90 + ((k * 0.618) % 1.0) * 180, 840 - ph_ * 170, 4 + k % 3, 4 + k % 3, (255, 255, 245), 0.7 * a * bubbles * math.sin(math.pi * ph_) ** 0.5)
+    gauge(f, cx + 164, acid, a, D.mix((186, 214, 80), (240, 226, 190), 1 - acid / 0.85))
 
 
 def scene3(t):
     u, Dd = t - S3, SCENES[3][1] - SCENES[3][0]
-    f = choice_frame(t, u, Dd, None, "3 · MALOLACTIC FERMENTATION", ["MLF,", "or no MLF?"])
+    f = choice_frame(t, u, Dd, "intro_gazin.jpg", "3 · MALOLACTIC FERMENTATION", ["MLF,", "or no MLF?"], dict(zoom=1.0, fx=0.5, fy=0.5, dark=0.44))
     aL = side_alpha(t, VO_AT["m2"] - 0.2, [(VO_AT["m4"] - 0.1, SCENES[3][1])])
     aR = side_alpha(t, VO_AT["m2"] - 0.2, [(VO_AT["m2"] - 0.1, SCENES[3][1])])
     pa = clamp(prog(u, 0.55, 1.0)) * (1.0 - clamp(prog(u, Dd - 0.3, Dd)))
@@ -454,16 +505,19 @@ def scene3(t):
     panel(f, COLX[1], 470, pa * aR, header="SOFT LACTIC ACID", hcol=RICH, tint=RICH)
     m0 = VO_AT["m2"] + 0.3
     p = in_out_cubic(prog(t, m0, m0 + 2.6))
-    s3_side(f, t, pa * aL, COLX[0] - 30, 0.0, 0.85, 0.0)
-    s3_side(f, t, pa * aR, COLX[1] - 30, p, D.lerp(0.85, 0.45, p), 1.0 if 0.02 < p < 0.98 else 0.0)
-    label(f, COLX[0], 1060, "NO MLF", pa * aL)
-    label(f, COLX[1], 1060, "MLF", pa * aR)
+    with art(COLX[0]):
+        s3_side(f, t, pa * aL, COLX[0] - 30, 0.0, 0.85, 0.0)
+    with art(COLX[1]):
+        s3_side(f, t, pa * aR, COLX[1] - 30, p, D.lerp(0.85, 0.45, p), 1.0 if 0.02 < p < 0.98 else 0.0)
+    label(f, COLX[0], LABEL_Y, "NO MLF", pa * aL)
+    label(f, COLX[1], LABEL_Y, "MLF", pa * aR)
     fo = 1.0 - clamp(prog(u, Dd - 0.3, Dd))
     pills(f, COLX[1], [("MALIC TO LACTIC", wt("m2", "malic", lead=-0.1)), ("SOFTER, CREAMIER", wt("m2", "soft", lead=-0.1)),
                        ("WARM + BACTERIA", wt("m3", "warmth", lead=-0.1))], t, RICH, a=fo, size=30)
     pills(f, COLX[0], [("SULFUR DIOXIDE", wt("m4", "sulfur", lead=-0.1)), ("COLD CELLAR", wt("m4", "cold", lead=-0.1)),
                        ("STERILE FILTER", wt("m4", "filtering", lead=-0.15))], t, FRESH, a=fo, size=30)
     vs(f, t, u, Dd)
+    credit(f, cred("intro_gazin.jpg"), a=0.85 * fo)
     return f
 
 
@@ -474,32 +528,30 @@ S4 = SCENES[4][0]
 def s4_left(f, t, a):
     cx = COLX[0] - 40
     rk = clamp(prog(t, VO_AT["l3"] + 0.3, VO_AT["l3"] + 1.8))
-    D.tank(f, cx, 650, 905, 190, 0.80 - 0.26 * rk, [(0, (236, 240, 168)), (1, (226, 214, 128))], t, a, bubbles=False, jacket=False)
-    sed_h = 34
-    D.grad_poly(f, D.rr_pts(cx - 90, 889 - sed_h, cx + 90, 889, 8), [(0, (182, 142, 80)), (1, (120, 88, 46))], a)
+    D.tank(f, cx, 650, 905, 190, 0.80 - 0.26 * rk, [(0, (236, 240, 168)), (1, (226, 214, 128))], t, a, bubbles=False, jacket=False, sediment=0.22)
     vx = cx + 175
     round_rect(f, vx - 34, 760, vx + 34, 905, 14, (236, 242, 240), 0.16 * a)
     if rk > 0:
         top = D.lerp(900, 790, rk)
         D.grad_poly(f, D.rr_pts(vx - 30, top, vx + 30, 900, 10), [(0, (240, 244, 176)), (1, (226, 216, 134))], a)
-        stroke_path(f, [(cx + 96, 690), (cx + 135, 650), (vx, 650), (vx, 800)], (200, 210, 214), 8, a * min(1.0, rk * 4))
+        stroke_path(f, [(cx + 96, 700), (cx + 135, 660), (vx, 660), (vx, 800)], (200, 210, 214), 8, a * min(1.0, rk * 4))
         for k in range(4):
             q = (t * 1.4 + k * 0.25) % 1.0
-            D.ellipse(f, vx, 660 + q * 120, 4, 6, (240, 244, 176), 0.9 * a * rk)
+            D.ellipse(f, vx, 670 + q * 120, 4, 6, (240, 244, 176), 0.9 * a * rk)
 
 
 def s4_right(f, t, a):
     cx = COLX[1]
     st = clamp(prog(t, wt("l2", "Stirring", lead=-0.2), wt("l2", "Stirring", lead=0.4)))
-    D.barrel(f, cx, 770, 250, 290, [(0, (232, 206, 130)), (1, (196, 150, 70))], D.OAK, a, level=0.80, t=t, wave=0.0)
-    for k in range(46):
+    D.barrel(f, cx, 770, 250, 290, [(0, (232, 206, 130)), (1, (196, 150, 70))], D.OAK, a, level=0.80, t=t, wave=0.0, sediment=0.16 * (1 - st))
+    for k in range(64):
         r0, r1, r2, r3 = np.random.default_rng(k + 11).random(4)
         spd = 0.5 + st * 2.6
         ang = r0 * 6.283 + t * spd * (0.6 + r1)
         rr_ = (0.25 + 0.75 * r2) * (1.0 if k % 3 else 0.8)
-        px = cx + math.cos(ang) * 66 * rr_
-        py = 800 + r3 * 70 - 35 + math.sin(ang) * 22 * rr_ + (1 - st) * 52 * (r3)
-        D.glow_dot(f, px, py, 3.2 + (k % 3), D.LEES_COL, a * 0.9, glow=1.7)
+        px = cx + math.cos(ang) * 74 * rr_
+        py = D.lerp(852 - 16 * r3, 735 + 100 * r3, st) + math.sin(ang) * 20 * rr_ * (0.3 + 0.7 * st)
+        D.glow_dot(f, px, min(py, 858), 4.6 + (k % 4) * 1.2, D.LEES_COL, a * 0.95, glow=1.6)
     sx = cx + math.sin(t * 3.2) * 52 * st
     stroke_path(f, [(cx + 8, 612), (sx, 760)], (214, 220, 224), 9, a)
     D.ellipse(f, sx, 764, 12, 8, (214, 220, 224), a)
@@ -513,10 +565,12 @@ def scene4(t):
     pa = clamp(prog(u, 0.55, 1.0)) * (1.0 - clamp(prog(u, Dd - 0.3, Dd)))
     panel(f, COLX[0], 470, pa * aL, header="CRISP & CLEAN", hcol=FRESH, tint=FRESH)
     panel(f, COLX[1], 470, pa * aR, header="BODY & TEXTURE", hcol=RICH, tint=RICH)
-    s4_left(f, t, pa * aL)
-    s4_right(f, t, pa * aR)
-    label(f, COLX[0], 1060, "RACKED OFF", pa * aL)
-    label(f, COLX[1], 1060, "ON THE LEES", pa * aR)
+    with art(COLX[0]):
+        s4_left(f, t, pa * aL)
+    with art(COLX[1]):
+        s4_right(f, t, pa * aR)
+    label(f, COLX[0], LABEL_Y, "RACKED OFF", pa * aL)
+    label(f, COLX[1], LABEL_Y, "ON THE LEES", pa * aR)
     fo = 1.0 - clamp(prog(u, Dd - 0.3, Dd))
     pills(f, COLX[1], [("MORE BODY", wt("l2", "body", lead=-0.1)), ("BREAD & BISCUIT", wt("l2", "bready", lead=-0.1)),
                        ("BÂTONNAGE: MORE", wt("l2", "bâtonnage", lead=-0.1))], t, RICH, a=fo)
@@ -528,12 +582,12 @@ def scene4(t):
 
 # ------------------------------------------------------------------------------------------ scene 5: oak
 S5 = SCENES[5][0]
-OX = (190, 540, 890)
+OX = (200, 540, 880)                                    # three panels, same 50 px margins as the two-panel scenes
 
 
 def scene5(t):
     u, Dd = t - S5, SCENES[5][1] - SCENES[5][0]
-    f = choice_frame(t, u, Dd, "sa_boschendal_cellar.jpg", "5 · THE OAK", ["New, old,", "or none?"], dict(zoom=1.35, fx=0.30, fy=0.50, dark=0.44))
+    f = choice_frame(t, u, Dd, "intro_botti.jpg", "5 · THE OAK", ["New, old,", "or none?"], dict(zoom=1.0, fx=0.5, fy=0.5, dark=0.44))
     wo = VO_AT["o2"]
     aN = side_alpha(t, wo - 0.2, [(wt("o1", "none", lead=-0.2), wo - 0.1), (wt("o3", "Staves", lead=-0.3), SCENES[5][1])])
     aW = side_alpha(t, wo - 0.2, [(wt("o2", "Old", lead=-0.2), wo + 4.0)])
@@ -542,21 +596,24 @@ def scene5(t):
     hdrs = (("NO OAK", FRESH), ("OLD OAK", (214, 196, 160)), ("NEW OAK", RICH))
     als = (aN, aW, aV)
     for cx, al, (h_, c_) in zip(OX, als, hdrs):
-        panel(f, cx, 320, pa * al, header=h_, hcol=c_, tint=c_)
-    D.tank(f, OX[0], 690, 905, 140, 0.80, [(0, D.WINE_PALE), (1, D.JUICE)], t, pa * aN, bubbles=False, jacket=False)
-    D.barrel(f, OX[1], 790, 200, 232, [(0, (232, 206, 130)), (1, (200, 160, 80))], D.OAK_OLD, pa * aW, level=0.80, t=t)
-    D.barrel(f, OX[2], 790, 200, 232, [(0, (240, 206, 112)), (1, (206, 152, 62))], (208, 128, 52), pa * aV, level=0.80, t=t)
-    T(f, "225 L", "cond", 56, (255, 214, 150), OX[2], 965, align="center", alpha=pa * aV, tracking=1)
+        panel(f, cx, 300, pa * al, header=h_, hcol=c_, tint=c_)
+    with art(OX[0], 1.4):
+        D.tank(f, OX[0], 690, 905, 140, 0.80, [(0, D.WINE_PALE), (1, D.JUICE)], t, pa * aN, bubbles=False, jacket=False)
+    with art(OX[1], 1.4):
+        D.barrel(f, OX[1], 790, 200, 232, [(0, (232, 206, 130)), (1, (200, 160, 80))], D.OAK_OLD, pa * aW, level=0.80, t=t, wear=1.0, hoop=(104, 84, 70))
+    with art(OX[2], 1.4):
+        D.barrel(f, OX[2], 790, 200, 232, [(0, (240, 206, 112)), (1, (206, 152, 62))], D.OAK_NEW, pa * aV, level=0.80, t=t)
+    label(f, OX[2], LABEL_Y, "225 L", pa * aV, col=(255, 214, 150), size=56)
     fo = 1.0 - clamp(prog(u, Dd - 0.3, Dd))
-    pills(f, OX[0], [("STAYS FRESH", wt("o1", "none", lead=0.0)), ("FRUIT FORWARD", wt("o1", "none", lead=0.5))], t, FRESH, y0=1125, step=60, size=32, a=fo)
-    pills(f, OX[1], [("TEXTURE", wt("o2", "texture", lead=-0.1)), ("LESS FLAVOR", wt("o2", "Old", lead=0.2))], t, (214, 196, 160), y0=1125, step=60, size=32, a=fo)
-    pills(f, OX[2], [("VANILLA", wt("o2", "vanilla", lead=-0.1)), ("CLOVE", wt("o2", "clove", lead=-0.1))], t, RICH, y0=1125, step=60, size=32, a=fo)
+    pills(f, OX[0], [("STAYS FRESH", wt("o1", "none", lead=0.0)), ("FRUIT FORWARD", wt("o1", "none", lead=0.5))], t, FRESH, size=32, a=fo)
+    pills(f, OX[1], [("TEXTURE", wt("o2", "texture", lead=-0.1)), ("LESS FLAVOR", wt("o2", "Old", lead=0.2))], t, (214, 196, 160), size=32, a=fo)
+    pills(f, OX[2], [("VANILLA", wt("o2", "vanilla", lead=-0.1)), ("CLOVE", wt("o2", "clove", lead=-0.1))], t, RICH, size=32, a=fo)
     q = out_back(prog(t, wt("o3", "Staves", lead=-0.2), wt("o3", "Staves", lead=0.3)))
     if q > 0:
-        round_rect(f, 80, 1282 + 40 * (1 - q), 1000, 1366, 40, (10, 12, 11), 0.78 * min(1, q) * fo)
-        round_rect(f, 80, 1282 + 40 * (1 - q), 92, 1366, 6, GOLD, min(1, q) * fo)
-        text(f, "BUDGET SHORTCUT: STAVES & CHIPS IN STEEL", "condb", 36, GOLD, 540, 1336, align="center", tracking=2, alpha=min(1, q) * fo)
-    credit(f, cred("sa_boschendal_cellar.jpg"), a=0.85 * fo)
+        round_rect(f, 80, 1366 + 40 * (1 - q), 1000, 1446, 40, (10, 12, 11), 0.78 * min(1, q) * fo)
+        round_rect(f, 80, 1366 + 40 * (1 - q), 92, 1446, 6, GOLD, min(1, q) * fo)
+        text(f, "BUDGET SHORTCUT: STAVES & CHIPS IN STEEL", "condb", 38, GOLD, 540, 1418, align="center", tracking=2, alpha=min(1, q) * fo)
+    credit(f, cred("intro_botti.jpg"), a=0.85 * fo)
     return f
 
 
@@ -657,6 +714,11 @@ def cover_layers(f, t):
         a = clamp(prog(u, p0, p0 + 0.4))
         fl = 9 * math.sin(2 * math.pi * (t / 4.0 + 0.5 * i)) * clamp(prog(u, p0 + 0.8, p0 + 1.4))
         hook_panel(f, cx, wine, a, sweep, lift=320 * (1 - r) + fl)
+        if r >= 0.98:
+            for k in range(7):
+                q_ = (t * 0.35 + k * 0.143 + 0.3 * i) % 1.0
+                bx = cx + (((k * 0.618) % 1.0) - 0.5) * 120 + math.sin(t * 2 + k) * 3
+                D.ellipse(f, bx, 1034 + fl - q_ * 72, 3 + (k % 2), 3 + (k % 2), (255, 255, 245), 0.5 * a * math.sin(math.pi * q_) ** 0.6)
         la = clamp(prog(u, p0 + 0.6, p0 + 1.0))
         pop = 1.0 - 0.0 * la
         T(f, lab, "condb", 36, col, cx, 1290 + 16 * (1 - la), align="center", tracking=3, alpha=la)
@@ -740,43 +802,78 @@ ROWS = [("PRESS", "Crushed fruit", "Whole-bunch option"), ("VESSEL", "Cool steel
         ("LEES", "Lees, 2–3 months", "Lees ageing + stirring"), ("OAK", "No oak", "French oak barrels")]
 
 
+ICON_TANK = [(0, D.WINE_PALE), (1, D.JUICE)]
+
+
+def mini_icon(f, kind, x, y, a):
+    """A 50 px picture for a recap row, drawn with the real art scaled down."""
+    if kind == "bunch":
+        for dx, dy in ((-10, -9), (10, -9), (0, 8), (-20, 8), (20, 8)):
+            D.berry(f, x + dx * 0.9, y + dy * 0.9, 9, a)
+        return
+    if kind == "crush":
+        for dx, dy in ((-14, 10), (6, 12), (18, 4)):
+            D.berry(f, x + dx, y + dy, 8, a, sy=0.7)
+        D.ellipse(f, x - 2, y - 14, 5, 8, D.JUICE, a)
+        D.ellipse(f, x + 10, y - 4, 4, 6, D.JUICE, a * 0.9)
+        return
+    if kind in ("tri", "dots"):
+        for k, (dx, dy) in enumerate(((-14, 8), (4, -10), (16, 10), (-4, 12))):
+            if kind == "tri":
+                D.fill_poly(f, D.poly_morph(x + dx, y + dy, 11, 0.0, 0.4 + k), (196, 224, 72), a)
+            else:
+                D.ellipse(f, x + dx, y + dy, 9, 9, (250, 234, 196), a)
+        return
+    with D.zoom(0, 778, 0.17, x, y):
+        if kind.startswith("tank"):
+            D.tank(f, 0, 650, 905, 190, 0.80, ICON_TANK, 0.0, a, bubbles=False, jacket=False, sediment=0.22 if kind == "tank_s" else 0.0)
+    if kind.startswith("barrel"):
+        oak = D.OAK_NEW if kind == "barrel_new" else D.OAK
+        with D.zoom(0, 790, 0.2, x, y):
+            D.barrel(f, 0, 790, 200, 232, [(0, (240, 206, 112)), (1, (206, 152, 62))], oak, a, level=0.80, t=0.0, sediment=0.16 if kind == "barrel_s" else 0.0)
+
+
+ROW_ICONS = [("bunch", "crush"), ("tank", "barrel"), ("tri", "dots"), ("tank_s", "barrel_s"), ("tank", "barrel_new")]
+
+
 def scene6(t):
     f = hook_base()
-    fade_table = 1.0 - clamp(prog(t, FOLLOW_AT - 0.3, FOLLOW_AT))
-    hook_a = clamp(prog(t, R0 + 9.1, R0 + 9.8))
-    dark = 0.55 * (1.0 - hook_a)
+    fade_table = 1.0 - clamp(prog(t, FOLLOW_AT - 0.3, FOLLOW_AT - 0.05))
+    hook_a = clamp(prog(t, R0 + 9.55, R0 + 9.95))
+    dark = 0.55
     darken(f, np.full((H, 1, 1), dark, np.float32), SHADE)
     a0 = clamp(prog(t, R0, R0 + 0.35)) * fade_table
     if a0 > 0:
         chip(f, "THE CHOICES, STACKED", 9.0, 99.0)
         for cx, col, lv, ttl, sub_, tc in ((COLX[0], (214, 232, 150), 0.6, "LEAN & AROMATIC", "MARLBOROUGH SAUV BLANC", FRESH),
                                            (COLX[1], (238, 188, 80), 0.6, "RICH & CREAMY", "PREMIUM CHARDONNAY", RICH)):
-            glass(f, cx, 540, 250, col, lv, t, a0)
-            T(f, ttl, "cond", 52, tc, cx, 610, align="center", tracking=1, alpha=a0)
-            T(f, sub_, "condb", 30, MUTED, cx, 650, align="center", tracking=2, alpha=a0)
+            glass(f, cx, 600, 310, col, lv, t, a0)
+            T(f, ttl, "cond", 50, tc, cx, 670, align="center", tracking=1, alpha=a0)
+            T(f, sub_, "condb", 30, MUTED, cx, 714, align="center", tracking=2, alpha=a0)
         for i, (lab, lt, rt) in enumerate(ROWS):
-            y = 700 + i * 104
+            y = 760 + i * 112
             t0 = R0 + 0.9 + i * 0.75
             q = out_cubic(prog(t, t0, t0 + 0.5))
             if q <= 0:
                 continue
             aa = q * fade_table
-            text(f, f"{i + 1} · {lab}", "condb", 30, GOLD, 540, y + 24, align="center", tracking=3, alpha=aa)
-            for cx, txt, col in ((COLX[0], lt, FRESH), (COLX[1], rt, RICH)):
+            text(f, f"{i + 1} · {lab}", "condb", 34, GOLD, 540, y + 28, align="center", tracking=3, alpha=aa)
+            for side, (cx, txt, col) in enumerate(((COLX[0], lt, FRESH), (COLX[1], rt, RICH))):
                 x0 = cx - 235 + (-1 if cx < 540 else 1) * (1 - q) * 80
-                round_rect(f, x0, y + 36, x0 + 470, y + 92, 28, (10, 12, 11), 0.66 * aa)
-                round_rect(f, x0, y + 36, x0 + 10, y + 92, 5, col, aa)
-                s = fit(txt, "med", 38, 410, floor=30)
-                text(f, txt, "med", s, WHITE, x0 + 245, y + 76, align="center", alpha=aa)
+                round_rect(f, x0, y + 40, x0 + 470, y + 102, 30, (10, 12, 11), 0.70 * aa)
+                round_rect(f, x0, y + 40, x0 + 10, y + 102, 5, col, aa)
+                mini_icon(f, ROW_ICONS[i][side], x0 + 52, y + 71, aa)
+                s_ = fit(txt, "med", 40, 340, floor=30)
+                text(f, txt, "med", s_, WHITE, x0 + 268, y + 71 + s_ * 0.36, align="center", alpha=aa)
         qa = out_back(prog(t, wt("r2", "skin", lead=-0.2), wt("r2", "skin", lead=0.3)))
         if qa > 0:
             lab = "+ SKIN CONTACT  + YEAST  + SOLIDS"
-            wd = text_width(lab, "condb", 36, 2) + 60
-            round_rect(f, 540 - wd / 2 * qa, 1290 - 34 * qa, 540 + wd / 2 * qa, 1290 + 34 * qa, 34, GOLD, min(1, qa) * fade_table)
-            text(f, lab, "condb", 36, INK, 540, 1303, align="center", tracking=2, alpha=min(1, qa) * fade_table, scale=qa)
-    fa = clamp(prog(t, FOLLOW_AT, FOLLOW_AT + 0.4)) * (1.0 - clamp(prog(t, R0 + 9.1, R0 + 9.6)))
+            wd = text_width(lab, "condb", 38, 2) + 64
+            round_rect(f, 540 - wd / 2 * qa, 1358 - 36 * qa, 540 + wd / 2 * qa, 1358 + 36 * qa, 36, GOLD, min(1, qa) * fade_table)
+            text(f, lab, "condb", 38, INK, 540, 1372, align="center", tracking=2, alpha=min(1, qa) * fade_table, scale=qa)
+    fa = clamp(prog(t, FOLLOW_AT - 0.1, FOLLOW_AT + 0.3)) * (1.0 - clamp(prog(t, R0 + 9.2, R0 + 9.55)))
     if fa > 0:
-        q = out_back(prog(t, FOLLOW_AT, FOLLOW_AT + 0.5))
+        q = out_back(prog(t, FOLLOW_AT - 0.1, FOLLOW_AT + 0.4))
         round_rect(f, 540 - 250 * q, 880 - 78 * q, 540 + 250 * q, 880 + 78 * q, 78, GOLD, fa)
         text(f, "FOLLOW", "cond", 110, INK, 540, 918, align="center", tracking=4, alpha=fa * min(1, q * 1.2), scale=q)
         T(f, "for More!  Cheers!", "med", 56, WHITE, 540, 1030, align="center", alpha=fa)
@@ -788,7 +885,7 @@ def scene6(t):
 
 
 # ------------------------------------------------------------------------------------------ captions: the full script, in a block of its own
-CAP_SIZE, CAP_W, CAP_LEAD = 44, 830, 52
+CAP_SIZE, CAP_W, CAP_LEAD, CAP_CY = 54, 920, 64, 1535
 _caps = []
 
 
@@ -854,11 +951,11 @@ def draw_captions(f, t):
         _caps.extend(build_captions())
     for t0, t1, c in _caps:
         if t0 <= t < t1:
-            a = clamp(prog(t, t0, t0 + 0.12))
+            a = 0.35 + 0.65 * clamp(prog(t, t0, t0 + 0.08))
             lines = _wrap(c)
             n = len(lines)
-            base = 1456 - (n - 1) * CAP_LEAD / 2 + 14
-            wd = max(text_width(ln, "med", CAP_SIZE) for ln in lines) + 64
+            base = CAP_CY - (n - 1) * CAP_LEAD / 2 + 14
+            wd = max(text_width(ln, "med", CAP_SIZE) for ln in lines) + 72
             top, bot = base - CAP_SIZE - 20, base + (n - 1) * CAP_LEAD + 22
             round_rect(f, 540 - wd / 2, top, 540 + wd / 2, bot, 30, (4, 8, 6), 0.62 * a)
             for i, ln in enumerate(lines):
@@ -877,9 +974,24 @@ def scene_of(t):
     return len(SCENES) - 1
 
 
+TW = 0.55                                                # the gold wipe into the next scene ends exactly on the cut
+
+
 def frame_at(fi):
     t = fi / FPS
-    f = FUNCS[scene_of(t)](t)
+    i = scene_of(t)
+    f = FUNCS[i](t)
+    b = SCENES[i][1]
+    if i < len(FUNCS) - 1 and t > b - TW:
+        g = FUNCS[i + 1](t)
+        bh = H // 3
+        for k in range(3):
+            xl = int(W * in_out_cubic(prog(t, b - TW + 0.10 * k, b - TW + 0.10 * k + 0.35)))
+            y0, y1 = k * bh, (k + 1) * bh if k < 2 else H
+            if xl > 0:
+                f[y0:y1, :xl] = g[y0:y1, :xl]
+                if xl < W:
+                    cv2.line(f, (xl, y0), (xl, y1), GOLD, 4, cv2.LINE_AA)
     draw_captions(f, t)
     return finish(f, fi)
 

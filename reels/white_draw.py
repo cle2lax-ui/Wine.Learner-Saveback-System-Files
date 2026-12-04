@@ -6,12 +6,58 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw
 
-from reel_lib import fill_poly, round_rect, stroke_path
+from reel_lib import fill_poly as _fill_poly, round_rect as _round_rect, stroke_path as _stroke_path
+
+# ---- optional view transform: art drawn at its natural size can be scaled about (ox, oy) and moved to (dx, dy) without touching the drawing code
+_Z = None
+
+
+class zoom:
+    def __init__(self, ox, oy, s, dx, dy):
+        self.z = (ox, oy, s, dx, dy)
+
+    def __enter__(self):
+        global _Z
+        self.prev, _Z = _Z, self.z
+        return self
+
+    def __exit__(self, *a):
+        global _Z
+        _Z = self.prev
+
+
+def zp(x, y):
+    if _Z is None:
+        return x, y
+    ox, oy, s, dx, dy = _Z
+    return dx + (x - ox) * s, dy + (y - oy) * s
+
+
+def zs(v):
+    return v if _Z is None else v * _Z[2]
+
+
+def _zpts(pts):
+    return pts if _Z is None else [zp(x, y) for x, y in pts]
+
+
+def fill_poly(f, pts, color, a=1.0):
+    _fill_poly(f, _zpts(pts), color, a)
+
+
+def round_rect(f, x0, y0, x1, y1, r, color, a=1.0):
+    x0, y0 = zp(x0, y0)
+    x1, y1 = zp(x1, y1)
+    _round_rect(f, x0, y0, x1, y1, r if _Z is None else r * _Z[2], color, a)
+
+
+def stroke_path(f, pts, color, width, a=1.0, glow=0.0, glow_color=None):
+    _stroke_path(f, _zpts(pts), color, max(1, int(round(zs(width)))), a, glow=zs(glow), glow_color=glow_color)
 
 STEEL_DARK, STEEL_MID, STEEL_LIGHT = (62, 72, 82), (132, 146, 158), (214, 224, 232)
 JUICE, JUICE_DEEP, WINE_PALE, WINE_GOLD = (238, 226, 148), (214, 178, 84), (226, 232, 150), (232, 190, 84)
 GRAPE, GRAPE_HI = (176, 200, 104), (232, 244, 170)
-OAK, OAK_DARK, OAK_OLD = (186, 116, 52), (92, 52, 22), (126, 98, 70)
+OAK, OAK_DARK, OAK_OLD, OAK_NEW = (186, 116, 52), (92, 52, 22), (118, 98, 82), (216, 132, 50)
 LEES_COL = (166, 128, 72)
 
 
@@ -38,6 +84,7 @@ def _mask(pts, dims, pad=3):
 
 def grad_poly(f, pts, stops, a=1.0, axis="y"):
     """Fill a polygon with a linear gradient. stops: [(pos 0..1, (r,g,b)), ...] along the polygon's bounding box on the given axis."""
+    pts = _zpts(pts)
     r = _mask(pts, (f.shape[1], f.shape[0]))
     if r is None or a <= 0:
         return
@@ -62,6 +109,10 @@ def rr_pts(x0, y0, x1, y1, r, n=10):
 
 
 def ellipse(f, cx, cy, rx, ry, color, a=1.0, thick=-1, rot=0):
+    if _Z is not None:
+        cx, cy = zp(cx, cy)
+        rx, ry = rx * _Z[2], ry * _Z[2]
+        thick = thick if thick < 0 else max(1, int(round(thick * _Z[2])))
     if a <= 0 or rx < 0.5 or ry < 0.5:
         return
     x0, y0 = int(cx - max(rx, ry) - 6), int(cy - max(rx, ry) - 6)
@@ -116,28 +167,98 @@ def steel_body(f, x0, y0, x1, y1, r=22, a=1.0):
     grad_poly(f, rr_pts(x0, y0, x1, y1, r), [(0, STEEL_DARK), (0.18, STEEL_LIGHT), (0.42, STEEL_MID), (0.78, (96, 108, 120)), (1, STEEL_DARK)], a, axis="x")
 
 
-def tank(f, cx, top, bot, w, level, liquid_stops, t, a=1.0, bubbles=True, jacket=True, bubble_rate=1.0, cold=0.0):
-    """Cut-away stainless steel tank: steel shell with a window showing the wine, a cooling jacket (blue bands) and rising bubbles."""
+def floor_shadow(f, cx, y, rx, a=1.0, ry=11):
+    ellipse(f, cx, y, rx * 1.08, ry * 1.3, (0, 0, 0), 0.18 * a)
+    ellipse(f, cx, y, rx, ry, (0, 0, 0), 0.34 * a)
+
+
+def _tank_outline(x0, x1, top, yb, tx0, tx1, bot, r):
+    pts = []
+    for cx_, cy_, a0 in ((x1 - r, top + r, -90), (x0 + r, top + r, 180)):
+        for i in range(7):
+            ang = math.radians(a0 + 90 * i / 6)
+            pts.append((cx_ + r * math.cos(ang), cy_ + r * math.sin(ang)))
+    right = [(x1, top + r), (x1, yb), (tx1, bot)]
+    left = [(tx0, bot), (x0, yb), (x0, top + r)]
+    # order: top-right arc, right side, cone, left side, top-left arc
+    arc_r = pts[:7]
+    arc_l = pts[7:]
+    return arc_r + right + left + arc_l
+
+
+def tank(f, cx, top, bot, w, level, liquid_stops, t, a=1.0, bubbles=True, jacket=True, bubble_rate=1.0, cold=0.0, cone=0.22, sediment=0.0, sed_stops=None):
+    """Cut-away stainless steel tank: cylinder with a conical bottom, legs, racking valve, top hatch, cooling jacket bands and a window showing the wine.
+    level and sediment are fractions of the window height. Returns the window (ix0, iy0, ix1, iy_cyl_bottom, iy_bottom)."""
     x0, x1 = cx - w / 2, cx + w / 2
-    steel_body(f, x0, top, x1, bot, 26, a)
-    ix0, ix1, iy0, iy1 = x0 + 16, x1 - 16, top + 16, bot - 16
-    round_rect(f, ix0, iy0, ix1, iy1, 14, (8, 12, 12), 0.92 * a)
-    ly = lerp(iy1, iy0, level)
-    grad_poly(f, rr_pts(ix0, ly, ix1, iy1, 12), liquid_stops, a)
-    ellipse(f, cx, ly, (ix1 - ix0) / 2 - 2, 7, mix(liquid_stops[0][1], (255, 255, 255), 0.35), 0.55 * a)
+    H = bot - top
+    yb = bot - cone * H
+    tw = 0.15 * w
+    floor_shadow(f, cx, bot + 30, w * 0.50, a)
+    # legs behind the body
+    for lx, sp in ((x0 + 22, -10), (x1 - 22, 10), (cx, 0)):
+        if sp == 0:
+            continue
+        fill_poly(f, [(lx - 8, yb - 8), (lx + 8, yb - 8), (lx + sp + 10, bot + 30), (lx + sp - 10, bot + 30)], STEEL_DARK, a)
+        fill_poly(f, [(lx + sp - 16, bot + 28), (lx + sp + 16, bot + 28), (lx + sp + 16, bot + 34), (lx + sp - 16, bot + 34)], (40, 46, 54), a)
+    # racking valve under the cone
+    stroke_path(f, [(cx, bot - 4), (cx, bot + 14), (cx + 34, bot + 14)], STEEL_MID, 10, a)
+    ellipse(f, cx, bot + 14, 11, 11, (200, 60, 50), a)
+    ellipse(f, cx, bot + 14, 11, 11, (255, 255, 255), 0.5 * a, thick=2)
+    body = _tank_outline(x0, x1, top, yb, cx - tw, cx + tw, bot, 26)
+    grad_poly(f, body, [(0, STEEL_DARK), (0.16, STEEL_LIGHT), (0.40, STEEL_MID), (0.76, (96, 108, 120)), (1, STEEL_DARK)], a, axis="x")
+    # top hatch
+    round_rect(f, cx - 22, top - 12, cx + 22, top + 4, 6, STEEL_MID, a)
+    ellipse(f, cx, top - 12, 22, 5, STEEL_LIGHT, 0.8 * a)
+    # window
+    m = 15
+    ix0, ix1, iy0 = x0 + m, x1 - m, top + 18
+    iyb = bot - 12
+    win = _tank_outline(ix0, ix1, iy0, yb - 4, cx - tw + 8, cx + tw - 8, iyb, 12)
+    grad_poly(f, win, [(0, (8, 12, 12)), (1, (8, 12, 12))], 0.92 * a)
+    ly = lerp(iyb, iy0, level)
+    liq = [(x, max(y, ly)) for x, y in win]
+    grad_poly(f, liq, liquid_stops, a)
+
+    def half(y):
+        if y <= yb - 4:
+            return (ix1 - ix0) / 2
+        return lerp((ix1 - ix0) / 2, tw - 8, clamp01((y - (yb - 4)) / max(iyb - (yb - 4), 1)))
+    ellipse(f, cx, ly, max(half(ly) - 2, 4), 7, mix(liquid_stops[0][1], (255, 255, 255), 0.35), 0.55 * a)
+    if sediment > 0:
+        ys = lerp(iyb, iy0, sediment)
+        sed = [(x, max(y, ys)) for x, y in win]
+        grad_poly(f, sed, sed_stops or [(0, (190, 150, 86)), (1, (116, 84, 44))], a)
+        ellipse(f, cx, ys, max(half(ys) - 2, 4), 5, (206, 168, 100), 0.55 * a)
     if bubbles:
         for k in range(14):
             ph = (t * 0.30 * bubble_rate + k * 0.173) % 1.0
-            bx = ix0 + 14 + ((k * 0.6180339) % 1.0) * (ix1 - ix0 - 28) + math.sin(t * 2.0 + k) * 5
-            by = iy1 - 8 - ph * max(iy1 - ly - 14, 1)
+            by = iyb - 10 - ph * max(iyb - ly - 18, 1)
+            hw_ = max(half(by) - 12, 4)
+            bx = cx - hw_ + ((k * 0.6180339) % 1.0) * 2 * hw_ + math.sin(t * 2.0 + k) * 4
             ellipse(f, bx, by, 3 + (k % 3), 3 + (k % 3), (255, 255, 245), 0.55 * a * min(1.0, ph * 8))
+    # glass highlight on the window
+    stroke_path(f, [(ix0 + 12, iy0 + 20), (ix0 + 12, yb - 20)], (255, 255, 255), 4, 0.22 * a)
     if jacket:
-        for yy in (top + (bot - top) * 0.30, top + (bot - top) * 0.70):
-            stroke_path(f, [(x0 - 4, yy), (x1 + 4, yy)], (120, 200, 255), 7, (0.55 + 0.30 * cold) * a, glow=6, glow_color=(80, 170, 255))
-    ellipse(f, cx, top + 2, w / 2 - 22, 10, STEEL_LIGHT, 0.55 * a)
-    # legs
-    for lx in (x0 + 26, x1 - 26):
-        fill_poly(f, [(lx - 7, bot - 2), (lx + 7, bot - 2), (lx + 11, bot + 26), (lx - 11, bot + 26)], STEEL_DARK, a)
+        for yy in (top + (yb - top) * 0.30, top + (yb - top) * 0.72):
+            stroke_path(f, [(x0 - 4, yy), (x1 + 4, yy)], (120, 200, 255), 9, (0.55 + 0.30 * cold) * a, glow=6, glow_color=(80, 170, 255))
+            stroke_path(f, [(x0 - 4, yy - 2), (x1 + 4, yy - 2)], (220, 244, 255), 2, 0.55 * a)
+        for yy in (top + (yb - top) * 0.30, top + (yb - top) * 0.72):
+            ellipse(f, x1 + 6, yy, 7, 7, (120, 200, 255), 0.9 * a)
+    ellipse(f, cx, top + 2, w / 2 - 24, 9, STEEL_LIGHT, 0.45 * a)
+    return ix0, iy0, ix1, yb - 4, iyb
+
+
+def clamp01(x):
+    return 0.0 if x < 0 else 1.0 if x > 1 else x
+
+
+def glass_tub(f, cx, y0, y1, w, a=1.0):
+    """A clear glass collecting jug drawn over whatever fills it: rim, faint body, outline and a window highlight."""
+    round_rect(f, cx - w / 2, y0, cx + w / 2, y1, 16, (236, 242, 240), 0.10 * a)
+    pts = rr_pts(cx - w / 2, y0, cx + w / 2, y1, 16)
+    stroke_path(f, pts + [pts[0]], (236, 242, 240), 3, 0.70 * a)
+    stroke_path(f, [(cx - w / 2 + 14, y0 + 14), (cx - w / 2 + 14, y1 - 14)], (255, 255, 255), 4, 0.32 * a)
+    ellipse(f, cx, y0, w / 2, 7, (236, 242, 240), 0.55 * a, thick=2)
 
 
 def barrel_pts(cx, cy, w, h, n=18):
@@ -152,10 +273,17 @@ def barrel_pts(cx, cy, w, h, n=18):
     return left + right[::-1], left, right
 
 
-def barrel(f, cx, cy, w, h, liquid_stops, oak, a=1.0, level=0.78, t=0.0, hoops=(0.14, 0.34, 0.66, 0.86), wave=0.0, cold=0.0):
-    """Cut-away oak barrel: staves and iron hoops over a window of wine."""
+def barrel(f, cx, cy, w, h, liquid_stops, oak, a=1.0, level=0.78, t=0.0, hoops=(0.14, 0.34, 0.66, 0.86), wave=0.0, cold=0.0, wear=0.0, sediment=0.0, hoop=(60, 66, 74)):
+    """Cut-away oak barrel: shaded staves, iron hoops, bung and a window of wine; wear 0..1 greys the oak and adds tartrate streaks.
+    Returns the window (left x at top, right x at top, wine surface y, window bottom y)."""
     pts, left, right = barrel_pts(cx, cy, w, h)
-    grad_poly(f, pts, [(0, mix(oak, (0, 0, 0), 0.35)), (0.2, mix(oak, (255, 220, 160), 0.18)), (0.5, oak), (0.85, mix(oak, (0, 0, 0), 0.30)), (1, mix(oak, (0, 0, 0), 0.5))], a, axis="x")
+    floor_shadow(f, cx, cy + h / 2 + 22, w * 0.46, a)
+    # chime (the rim ring below the belly) and rocking feet
+    for sx_ in (-1, 1):
+        round_rect(f, cx + sx_ * w * 0.30 - 16, cy + h / 2 - 4, cx + sx_ * w * 0.30 + 16, cy + h / 2 + 20, 5, mix(oak, (0, 0, 0), 0.55), a)
+    body_col = mix(oak, (128, 124, 116), 0.35 * wear)
+    grad_poly(f, pts, [(0, mix(body_col, (0, 0, 0), 0.50)), (0.14, mix(body_col, (0, 0, 0), 0.18)), (0.30, mix(body_col, (255, 226, 170), 0.26)),
+                       (0.52, body_col), (0.80, mix(body_col, (0, 0, 0), 0.34)), (1, mix(body_col, (0, 0, 0), 0.62))], a, axis="x")
     # window of wine
     ins = 0.20
     wl = [(lx + (cx - lx) * ins, y) for lx, y in left[3:-3]]
@@ -171,16 +299,32 @@ def barrel(f, cx, cy, w, h, liquid_stops, oak, a=1.0, level=0.78, t=0.0, hoops=(
         xs = np.linspace(wl[0][0] + 8, wr[0][0] - 8, 24)
         stroke_path(f, [(x, ly + 18 + math.sin(t * 2.6 + x * 0.045) * 7 * wave) for x in xs], (255, 244, 200), 4, 0.55 * a * wave)
         stroke_path(f, [(x, ly + 46 + math.sin(t * 2.2 + x * 0.05 + 1.6) * 7 * wave) for x in xs], (255, 244, 200), 4, 0.40 * a * wave)
+    if sediment > 0:
+        ys = lerp(y1, y0, sediment)
+        grad_poly(f, [(x, max(y, ys)) for x, y in round_pts], [(0, (190, 150, 86)), (1, (116, 84, 44))], 0.95 * a)
+    stroke_path(f, [(wl[0][0] + 10, y0 + 14), (wl[-1][0] + 10, y1 - 14)], (255, 255, 255), 4, 0.20 * a)
     # staves
     for k in range(1, 7):
-        s = k / 7.0
-        stroke_path(f, [(lerp(l[0], r[0], s), l[1]) for l, r in zip(left, right)], (0, 0, 0), 2, 0.22 * a)
-    # hoops
+        s_ = k / 7.0
+        stroke_path(f, [(lerp(l[0], r[0], s_), l[1]) for l, r in zip(left, right)], (0, 0, 0), 2, 0.26 * a)
+    if wear > 0:
+        rg = np.random.default_rng(5)
+        for k in range(9):
+            s_ = float(rg.uniform(0.08, 0.92))
+            ya, yb_ = int(rg.integers(1, 8)), int(rg.integers(10, 17))
+            stroke_path(f, [(lerp(left[i][0], right[i][0], s_) + 3 * math.sin(i + k), left[i][1]) for i in range(ya, yb_)], (222, 214, 200), 5, 0.26 * wear * a)
+    # hoops (shaded, with a dark underside)
     for hs in hoops:
         i = int(hs * 18)
-        stroke_path(f, [(left[i][0] - 3, left[i][1]), (cx, left[i][1] + 5), (right[i][0] + 3, right[i][1])], (60, 66, 74), 12, a)
-        stroke_path(f, [(left[i][0] - 3, left[i][1] - 3), (cx, left[i][1] + 2), (right[i][0] + 3, right[i][1] - 3)], (176, 188, 198), 3, 0.7 * a)
-    ellipse(f, cx, cy - h / 2, w / 2 * 0.80, 9, mix(oak, (255, 220, 160), 0.25), 0.9 * a)
+        stroke_path(f, [(left[i][0] - 3, left[i][1] + 3), (cx, left[i][1] + 9), (right[i][0] + 3, right[i][1] + 3)], (20, 22, 26), 14, 0.55 * a)
+        stroke_path(f, [(left[i][0] - 3, left[i][1]), (cx, left[i][1] + 5), (right[i][0] + 3, right[i][1])], hoop, 12, a)
+        stroke_path(f, [(left[i][0] - 3, left[i][1] - 3), (cx, left[i][1] + 2), (right[i][0] + 3, right[i][1] - 3)], mix(hoop, (255, 255, 255), 0.6), 3, 0.7 * a)
+    ellipse(f, cx, cy - h / 2, w / 2 * 0.80, 9, mix(body_col, (255, 220, 160), 0.25), 0.9 * a)
+    ellipse(f, cx, cy - h / 2, w / 2 * 0.80, 9, mix(body_col, (0, 0, 0), 0.5), 0.8 * a, thick=2)
+    # bung
+    ellipse(f, cx + w * 0.17, cy - h / 2 + h * 0.065, 9, 5, (30, 24, 20), 0.9 * a)
+    ellipse(f, cx + w * 0.17, cy - h / 2 + h * 0.065, 11, 7, mix(body_col, (255, 230, 190), 0.4), 0.8 * a, thick=2)
+    return wl[0][0], wr[0][0], ly, y1
 
 
 def thermometer(f, x, y0, y1, frac, color, a=1.0):
