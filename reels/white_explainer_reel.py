@@ -614,7 +614,7 @@ PW, PH_ = 410, 600
 PY_TOP = 668
 
 
-def hook_panel(f, cx, wine, a, sweep):
+def hook_panel(f, cx, wine, a, sweep, lift=0):
     if wine not in _hp:
         im = cv2.resize(G.render(wine), (PW, PH_), interpolation=cv2.INTER_AREA)
         yy, xx = np.mgrid[0:PH_, 0:PW].astype(np.float32)
@@ -624,10 +624,43 @@ def hook_panel(f, cx, wine, a, sweep):
         m = np.clip(r + 0.5 - np.sqrt(dx * dx + dy * dy), 0, 1)[..., None]
         _hp[wine] = (im, m)
     im, m = _hp[wine]
-    x0, y0 = int(cx - PW / 2), PY_TOP
+    x0, y0 = int(cx - PW / 2), PY_TOP + int(round(lift))
     sw = im * (1.0 + 0.04 * sweep)
     reg = f[y0:y0 + PH_, x0:x0 + PW]
     reg[:] = reg * (1 - m * a) + sw * m * a
+
+
+def cover_layers(f, t):
+    """The cover with movement: after the wipe the title words slide up and the gold rule draws, the headline slides in from both sides, the glasses rise in and then float gently, and the labels pop; the wine light sweep runs throughout."""
+    u = t - (OUT0 + 0.15)
+    sweep = 0.5 + 0.5 * math.sin(2 * math.pi * (t % 2.0) / 2.0)
+    size = 90
+    w1 = text_width("WHITE WINEMAKING ", "serif_x", size)
+    w2 = text_width("101", "serif_x", size)
+    x0 = 540 - (w1 + w2) / 2
+    a1 = out_cubic(prog(u, 0.0, 0.5))
+    text(f, "WHITE WINEMAKING ", "serif_x", size, WHITE, x0, 232 + 50 * (1 - a1), alpha=a1)
+    b = out_back(prog(u, 0.25, 0.85))
+    a2 = clamp(prog(u, 0.25, 0.55))
+    text(f, "101", "serif_x", size, GOLD, x0 + w1, 232 + 70 * (1 - b), alpha=a2)
+    rl = out_cubic(prog(u, 0.45, 1.05))
+    cv2.line(f, (int(x0), 262), (int(x0 + (w1 + w2) * rl), 262), GOLD, 5, cv2.LINE_AA)
+    h1 = out_cubic(prog(u, 0.7, 1.3))
+    T(f, "SAME GRAPE.", "serif_x", 124, GOLD, 540 - 420 * (1 - h1), 440, align="center", alpha=h1)
+    h2 = out_cubic(prog(u, 0.9, 1.5))
+    T(f, "DIFFERENT WINE.", "serif_x", 124, WHITE, 540 + 420 * (1 - h2), 560, align="center", alpha=h2)
+    h3 = clamp(prog(u, 1.4, 1.9))
+    T(f, "FIVE CHOICES DECIDE THE STYLE", "med", 44, WHITE, 540, 632 + 14 * (1 - h3), align="center", alpha=h3)
+    for i, (cx, wine, col, lab, sub) in enumerate(((COLX[0], G.PALE, (200, 236, 170), "LEAN & AROMATIC", "PALE LEMON-GREEN"), (COLX[1], G.GOLD, (246, 208, 120), "RICH & CREAMY", "MEDIUM GOLD"))):
+        p0 = 1.2 + 0.2 * i
+        r = out_back(prog(u, p0, p0 + 0.8))
+        a = clamp(prog(u, p0, p0 + 0.4))
+        fl = 9 * math.sin(2 * math.pi * (t / 4.0 + 0.5 * i)) * clamp(prog(u, p0 + 0.8, p0 + 1.4))
+        hook_panel(f, cx, wine, a, sweep, lift=320 * (1 - r) + fl)
+        la = clamp(prog(u, p0 + 0.6, p0 + 1.0))
+        pop = 1.0 - 0.0 * la
+        T(f, lab, "condb", 36, col, cx, 1290 + 16 * (1 - la), align="center", tracking=3, alpha=la)
+        T(f, sub, "med", 30, WHITE, cx, 1336 + 16 * (1 - la), align="center", alpha=la)
 
 
 glass = D.glass
@@ -687,7 +720,7 @@ def scene0(t):
     if t < OUT0:
         return intro_frame(t)
     f = hook_base()
-    hook_layers(f, t)
+    cover_layers(f, t)
     if t < OUT0 + 0.24 + BD:
         I = intro_frame(t)
         bh = H // 3
