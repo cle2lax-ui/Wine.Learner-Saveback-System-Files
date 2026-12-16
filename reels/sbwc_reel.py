@@ -547,7 +547,7 @@ def scene3(t):
 S4_KEYS = [(45.0, -120.30, 34.57, 2700), (47.5, -120.19, 34.535, 1900), (60.0, -120.19, 34.535, 1900)]
 RAMP = [("Sta. Rita Hills", "STA. RITA HILLS", "Pinot Noir · Chardonnay", "fog and wind keep it coolest", C_SRH),
         ("Ballard Canyon", "BALLARD CANYON", "Syrah · Grenache", "overnight fog cools the nights", C_BAL),
-        ("Los Olivos District", "LOS OLIVOS", "Bordeaux · Rhône · Italian", "low diurnal range", C_LO),
+        ("Los Olivos District", "LOS OLIVOS DISTRICT", "Bordeaux · Rhône · Italian", "low diurnal range", C_LO),
         ("Happy Canyon of Santa Barbara", "HAPPY CANYON", "Cabernet · Sauvignon Blanc", "high diurnal range", C_HC)]
 RAMP_AT = [1.0, 4.4, 6.6, 8.3]
 
@@ -571,6 +571,12 @@ def scene4(t):
             cv2.circle(f, (int(x), int(y)), 26, (10, 14, 18), -1, cv2.LINE_AA)
             cv2.circle(f, (int(x), int(y)), 23, col, -1, cv2.LINE_AA)
             text(f, str(i + 1), "black", 32, INK, x, y + 12, align="center", alpha=a)
+    la = clamp(prog(u, RAMP_AT[2] + 0.2, RAMP_AT[2] + 0.8))             # name label on the Los Olivos District polygon
+    if la > 0:
+        bb = D["Los Olivos District"]["bbox"]
+        lx, ly = cam.xy((bb[0] + bb[2]) / 2 + 0.003, (bb[1] * 0.6 + bb[3] * 0.4) - 0.012)
+        T(f, "LOS OLIVOS", "condb", 30, WHITE, lx, ly + 48, align="center", tracking=1, alpha=la)
+        T(f, "DISTRICT", "condb", 30, WHITE, lx, ly + 80, align="center", tracking=1, alpha=la)
     # ruler: measured, west edge of Sta. Rita Hills to east edge of Happy Canyon
     xw = D["Sta. Rita Hills"]["bbox"][0]
     xe = D["Happy Canyon of Santa Barbara"]["bbox"][2]
