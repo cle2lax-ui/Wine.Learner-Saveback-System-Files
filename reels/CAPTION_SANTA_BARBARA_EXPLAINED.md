@@ -6,12 +6,12 @@ Why does Santa Barbara County grow Pinot Noir and Cabernet 27 miles apart?
 
 Because the mountains run the wrong way. Most of California's ranges run north to south and block the sea. Here, the Transverse Ranges run east to west, so Pacific fog and wind funnel straight inland. The Santa Maria Valley gets it unblocked, the Sta. Rita Hills get it first, and by Happy Canyon the valley has turned north to south and the breezes stop. Roughly a degree warmer for every mile east, and over 70 grape varieties.
 
-Winemakers in this Reel:
-Anthony Avila, Bien Nacido @biennacidoestate
-Don Schroeder, Sea Smoke @seasmoke
-Trey Fletcher, Sanford @sanfordwinery
-Kyle Knapp, Stolpman Vineyards @stolpmanvineyards
-Bradley Long, Grassini Family Vineyards @grassinifamilyvineyards
+Wineries in this Reel, one per appellation:
+Santa Maria Valley: Bien Nacido @biennacidoestate
+Sta. Rita Hills: Sea Smoke @seasmoke
+Santa Ynez Valley: Gainey Vineyard @gaineyvineyard
+Ballard Canyon: Stolpman Vineyards @stolpmanvineyards
+Happy Canyon of Santa Barbara: Grassini Family Vineyards @grassinifamilyvineyards
 
 Follow The Field Guide for more wine, explained.
 
@@ -24,7 +24,10 @@ Sources: WSET Diploma D3; Santa Maria Valley Wine Country (Bench); Santa Barbara
 ## Notes for Steve
 
 Deferred decisions
-- Tag check: confirm each handle and role before posting (Sea Smoke's Don Schroeder is confirmed from press, not the winery's own site).
+- Tag check: confirm each winery handle before posting (Gainey's handle is from a third-party listing; the others from each winery's own site).
+- Winemaker names removed everywhere; wineries only. Gainey's Home Ranch plots inside the Los Olivos District polygon (nested in the Santa Ynez Valley AVA), so it is named as a Santa Ynez Valley example.
+- Progress rail removed from every scene, so the closing frame no longer shows a completed rail.
+- Voice is now a brighter, younger blend (af_jessica/af_bella, about 200 Hz median pitch versus 176 Hz before); score is a funk/house groove. Pronunciations were fixed from the phoneme level (Ynez, Santa Rita, Ballard, Canyon, Maria, Bien Nacido, Grassini) but not listened to.
 - The audio is measured for loudness only; it has not been listened to.
 - The four-designer review and Social Pass were not run.
 

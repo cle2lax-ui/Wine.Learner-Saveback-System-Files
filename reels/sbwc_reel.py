@@ -105,6 +105,7 @@ def credit(dst, txt, a=1.0, y=CREDIT_Y):
 
 
 def nodes(dst, t):
+    return  # progress rail removed at Steve's request
     """Four nodes, one per beat: EMPTY at t=0, one lights per beat and the gold line fills toward the next; every node filled and ringed from the recap on."""
     xs = [540 + (i - 1.5) * NODE_GAP for i in range(4)]
     cv2.line(dst, (int(xs[0]), NODE_Y), (int(xs[-1]), NODE_Y), (120, 138, 152), 4, cv2.LINE_AA)

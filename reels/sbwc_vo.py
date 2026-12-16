@@ -2,7 +2,7 @@
 Model files (github.com/thewh1teagle/kokoro-onnx releases, model-files-v1.0): kokoro-v1.0.onnx, voices-v1.0.bin.
 Each line has a caption text (what the viewer reads) and a spoken text ("Sta." is said "Santa"; names given as phonemes). Lines are placed at fixed starts
 inside their scene and re-synthesized slightly faster if they would run past their window.
-Usage: python3 sbwc_vo.py OUTDIR [voice=af_nova+af_heart] [lang=en-us]    writes OUTDIR/<id>.wav (48 kHz) and sbwc_vo_plan.json next to this file
+Usage: python3 sbwc_vo.py OUTDIR [voice=af_jessica:0.7+af_bella:0.3] [lang=en-us]    writes OUTDIR/<id>.wav (48 kHz) and sbwc_vo_plan.json next to this file
 """
 import json
 import os
@@ -23,23 +23,24 @@ LINES = [
     ("a2", "Here, the Transverse Ranges run east to west, so Pacific fog funnels straight inland.", None, 10.00, 15.80),
     ("a3", "The sea, not the sun, sets the temperature.", None, 16.10, 19.60),
     ("b1", "Start in the Santa Maria Valley, where fog pours in unblocked.", None, 20.30, 24.60),
-    ("b2", "On the Santa Maria Bench: rocky soils, and Anthony Avila's Bien Nacido.", None, 24.85, 29.90),
+    ("b2", "On the Santa Maria Bench: rocky soils at Bien Nacido.", None, 24.85, 29.90),
     ("b3", "Off the bench, sandy clay shale loam.", None, 30.10, 32.35),
     ("c1", "Next, Sta. Rita Hills: first to meet the fog, between the Purisima and Santa Rosa hills.", "Next, Santa Rita Hills: first to meet the fog, between the Purisima and Santa Rosa hills.", 32.80, 38.90),
-    ("c2", "Calcium-rich soils, high-acid Pinot Noir: Sea Smoke's Don Schroeder, Sanford's Trey Fletcher.", None, 39.10, 44.70),
-    ("d1", "Head east, and it warms about a degree for every mile.", None, 45.20, 49.40),
-    ("d2", "Ballard Canyon turns to Syrah: Stolpman's Kyle Knapp.", None, 49.70, 53.10),
-    ("d3", "Happy Canyon's warm days and cool nights ripen Bradley Long's Cabernet at Grassini.", None, 53.30, 59.50),
+    ("c2", "Calcium-rich soils, high-acid Pinot Noir at Sea Smoke.", None, 39.10, 44.70),
+    ("d1", "Heading east to Gainey, the Santa Ynez Valley warms about a degree a mile.", None, 45.20, 49.50),
+    ("d2", "In Ballard Canyon, it's Syrah at Stolpman.", None, 49.75, 53.10),
+    ("d3", "In Happy Canyon, warm days and cool nights ripen Cabernet at Grassini.", None, 53.30, 59.50),
     ("e1", "Fog to Cabernet in twenty-seven miles: over seventy grape varieties.", None, 60.30, 64.60),
     ("e2", "Follow for more wine, explained.", None, 64.80, 66.80),
 ]
 GAP = 0.28
-IPA = {"Purisima": "pʊɹˈisəmə", "Bien Nacido": "bˈiɛn nɑsˈidoʊ", "Avila": "ˈɑvɪlɑ", "Schroeder": "ʃɹˈoʊdɚ", "Stolpman": "stˈoʊlpmən", "Knapp": "nˈæp", "Grassini": "ɡɹɑsˈini",
-       "Transverse": "tɹænzvˈɝs", "Cabernet": "kˌæbɚnˈeɪ", "Syrah": "sɪɹˈɑ", "Chardonnay": "ʃˌɑɹdənˈeɪ", "Sanford": "sˈænfɚd"}
+IPA = {"Purisima": "pʊɹˈisəmə", "Bien Nacido": "biˈɛn nəsˈidoʊ", "Stolpman": "stˈoʊlpmən", "Grassini": "ɡɹəsˈini", "Gainey": "ɡˈeɪni",
+       "Transverse": "tɹænzvˈɝs", "Cabernet": "kˌæbɚnˈeɪ", "Syrah": "sɪɹˈɑ", "Chardonnay": "ʃˌɑɹdənˈeɪ", "Ynez": "ɪnˈɛz", "Rita": "ɹˈitə", "Maria": "məɹˈiə",
+       "Ballard": "bˈælɚd", "Canyon": "kˈænjən", "Santa": "sˈæntə"}
 
 
 def phon(k, text, lang):
-    parts = re.split(r"(" + "|".join(IPA) + r")", text)
+    parts = re.split(r"\b(" + "|".join(IPA) + r")\b", text)
     out = []
     for p in parts:
         if not p:
@@ -81,18 +82,17 @@ def pauses(x, sr, min_len=0.09):
     return out
 
 
-def main(outdir, voice="af_nova+af_heart", lang="en-us"):
+def main(outdir, voice="af_jessica:0.7+af_bella:0.3", lang="en-us"):
     from kokoro_onnx import Kokoro
     os.makedirs(outdir, exist_ok=True)
     k = Kokoro(f"{MODELS}/kokoro-v1.0.onnx", f"{MODELS}/voices-v1.0.bin")
     if "+" in voice:
-        va, vb = voice.split("+")
-        voice = 0.5 * k.get_voice_style(va) + 0.5 * k.get_voice_style(vb)
+        voice = sum(float(w) * k.get_voice_style(n) for n, w in (p.split(":") for p in voice.split("+")))
     plan, prev_end = {}, 0.0
     for lid, cap, say, at, end in LINES:
         at = prev_end + GAP if at is None else max(at, prev_end + 0.15)
         ph = phon(k, say or cap, lang)
-        for speed in (0.95, 1.0, 1.04, 1.08, 1.12, 1.16, 1.20):
+        for speed in (1.05, 1.08, 1.12, 1.16, 1.20, 1.25):
             s, sr = k.create(ph, voice=voice, speed=speed, lang=lang, is_phonemes=True)
             x = clean_tail(trim(np.asarray(s, np.float64), sr), sr).copy()
             f_n = int(0.006 * sr)
