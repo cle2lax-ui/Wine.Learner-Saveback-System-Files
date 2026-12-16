@@ -1,0 +1,114 @@
+"""Voiceover for the "Santa Barbara Wine Country Explained" Reel, synthesized locally with Kokoro-82M (Apache 2.0, free, no API, no account).
+Model files (github.com/thewh1teagle/kokoro-onnx releases, model-files-v1.0): kokoro-v1.0.onnx, voices-v1.0.bin.
+Each line has a caption text (what the viewer reads) and a spoken text ("Sta." is said "Santa"; names given as phonemes). Lines are placed at fixed starts
+inside their scene and re-synthesized slightly faster if they would run past their window.
+Usage: python3 sbwc_vo.py OUTDIR [voice=af_nova+af_heart] [lang=en-us]    writes OUTDIR/<id>.wav (48 kHz) and sbwc_vo_plan.json next to this file
+"""
+import json
+import os
+import re
+import sys
+
+import numpy as np
+import soundfile as sf
+from scipy.signal import resample_poly
+
+MODELS = os.environ.get("KOKORO_DIR", "/home/claude/reel45/models")
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+# id, caption text, spoken text (None = same), fixed start (s) or None = right after the previous line, latest end (s)
+LINES = [
+    ("v0", "Santa Barbara Wine Country, explained. One range changes everything.", None, 0.25, 4.85),
+    ("a1", "Most of California's mountains run north to south, and block the sea.", None, 5.15, 9.80),
+    ("a2", "Here, the Transverse Ranges run east to west, so Pacific fog funnels straight inland.", None, 10.00, 15.80),
+    ("a3", "The sea, not the sun, sets the temperature.", None, 16.10, 19.60),
+    ("b1", "Start in the Santa Maria Valley, where fog pours in unblocked.", None, 20.30, 24.60),
+    ("b2", "On the Santa Maria Bench: rocky soils, and Anthony Avila's Bien Nacido.", None, 24.85, 29.90),
+    ("b3", "Off the bench, sandy clay shale loam.", None, 30.10, 32.35),
+    ("c1", "Next, Sta. Rita Hills: first to meet the fog, between the Purisima and Santa Rosa hills.", "Next, Santa Rita Hills: first to meet the fog, between the Purisima and Santa Rosa hills.", 32.80, 38.90),
+    ("c2", "Calcium-rich soils, high-acid Pinot Noir: Sea Smoke's Don Schroeder, Sanford's Trey Fletcher.", None, 39.10, 44.70),
+    ("d1", "Head east, and it warms about a degree for every mile.", None, 45.20, 49.40),
+    ("d2", "Ballard Canyon turns to Syrah: Stolpman's Kyle Knapp.", None, 49.70, 53.10),
+    ("d3", "Happy Canyon's warm days and cool nights ripen Bradley Long's Cabernet at Grassini.", None, 53.30, 59.50),
+    ("e1", "Fog to Cabernet in twenty-seven miles: over seventy grape varieties.", None, 60.30, 64.60),
+    ("e2", "Follow for more wine, explained.", None, 64.80, 66.80),
+]
+GAP = 0.28
+IPA = {"Purisima": "pʊɹˈisəmə", "Bien Nacido": "bˈiɛn nɑsˈidoʊ", "Avila": "ˈɑvɪlɑ", "Schroeder": "ʃɹˈoʊdɚ", "Stolpman": "stˈoʊlpmən", "Knapp": "nˈæp", "Grassini": "ɡɹɑsˈini",
+       "Transverse": "tɹænzvˈɝs", "Cabernet": "kˌæbɚnˈeɪ", "Syrah": "sɪɹˈɑ", "Chardonnay": "ʃˌɑɹdənˈeɪ", "Sanford": "sˈænfɚd"}
+
+
+def phon(k, text, lang):
+    parts = re.split(r"(" + "|".join(IPA) + r")", text)
+    out = []
+    for p in parts:
+        if not p:
+            continue
+        out.append(IPA[p] if p in IPA else k.tokenizer.phonemize(p, lang).strip())
+    return " ".join(out).replace(" ,", ",").replace(" .", ".").replace(" :", ":")
+
+
+def trim(x, sr, thr=0.012, keep_head=0.03, keep_tail=0.12):
+    a = np.abs(x)
+    idx = np.where(a > thr)[0]
+    if not len(idx):
+        return x
+    return x[max(0, idx[0] - int(keep_head * sr)):min(len(x), idx[-1] + int(keep_tail * sr))]
+
+
+def clean_tail(x, sr, frac=0.15, keep=0.03):
+    """Cut trailing artifacts (a stray schwa or hiss after the last word): end at the last 10 ms frame above frac x peak rms."""
+    h = int(0.01 * sr)
+    r = np.array([np.sqrt(np.mean(x[i:i + h] ** 2)) for i in range(0, len(x) - h, h)])
+    idx = np.where(r >= frac * r.max())[0]
+    return x[:min(len(x), (idx[-1] + 1) * h + int(keep * sr))]
+
+
+def pauses(x, sr, min_len=0.09):
+    env = np.convolve(np.abs(x), np.ones(int(0.02 * sr)) / int(0.02 * sr), "same")
+    quiet = env < 0.035 * env.max()
+    out, i, n = [], 0, len(x)
+    while i < n:
+        if quiet[i]:
+            j = i
+            while j < n and quiet[j]:
+                j += 1
+            if (j - i) / sr >= min_len and i > 0.15 * sr and j < n - 0.15 * sr:
+                out.append((round((i + j) / 2 / sr, 3), round((j - i) / sr, 3)))
+            i = j
+        else:
+            i += 1
+    return out
+
+
+def main(outdir, voice="af_nova+af_heart", lang="en-us"):
+    from kokoro_onnx import Kokoro
+    os.makedirs(outdir, exist_ok=True)
+    k = Kokoro(f"{MODELS}/kokoro-v1.0.onnx", f"{MODELS}/voices-v1.0.bin")
+    if "+" in voice:
+        va, vb = voice.split("+")
+        voice = 0.5 * k.get_voice_style(va) + 0.5 * k.get_voice_style(vb)
+    plan, prev_end = {}, 0.0
+    for lid, cap, say, at, end in LINES:
+        at = prev_end + GAP if at is None else max(at, prev_end + 0.15)
+        ph = phon(k, say or cap, lang)
+        for speed in (0.95, 1.0, 1.04, 1.08, 1.12, 1.16, 1.20):
+            s, sr = k.create(ph, voice=voice, speed=speed, lang=lang, is_phonemes=True)
+            x = clean_tail(trim(np.asarray(s, np.float64), sr), sr).copy()
+            f_n = int(0.006 * sr)
+            x[:f_n] *= np.linspace(0, 1, f_n)
+            x[-f_n:] *= np.linspace(1, 0, f_n)
+            if at + len(x) / sr <= end:
+                break
+        s48 = resample_poly(x, 2, 1)
+        sf.write(f"{outdir}/{lid}.wav", s48.astype(np.float32), 48000)
+        dur = len(s48) / 48000
+        plan[lid] = dict(text=cap, at=round(at, 3), dur=round(dur, 3), speed=speed, phonemes=ph, pauses=pauses(s48, 48000))
+        prev_end = at + dur
+        flag = "" if prev_end <= end else "  *** OVER WINDOW ***"
+        print(f"{lid:4s} at {at:6.2f}  dur {dur:5.2f}  end {prev_end:6.2f}/{end:5.2f}  speed {speed}{flag}", flush=True)
+    json.dump(plan, open(os.path.join(HERE, "sbwc_vo_plan.json"), "w"), indent=1, ensure_ascii=False)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], *(sys.argv[2:4]))

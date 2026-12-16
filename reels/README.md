@@ -152,3 +152,9 @@ It replaces the Arc 4 trailer (`trailer_reel.py`, kept but unused). Brief: all a
 **Animated title (from the first draft, kept):** the hook's title and subline and the outro's "FOLLOW" are kinetic type (`kinetic()`, `karaoke()`): on frame 1 the whole line is readable but each letter starts 40 px low, 14% large and 3 degrees off, then springs into place left to right; once settled the letters ride a slow wave, and two light sweeps pass through the title; a highlight travels word by word through the subline. Legibility on frame 1 is the Reel spec's rule, so letters are never faded in from nothing (alpha floor 0.9).
 
 **The Cape explainer (70 s, Dec 2026):** `cape_explainer_reel.py` (renderer; `--preview t1,t2,... DIR`, `--render OUT.mp4 SCENE`), `cape_timing.py` (scene table), `cape_vo.py` (Kokoro-82M narration, local, free; writes `cape_vo_plan.json`), `cape_vo_edge.py` (true South African voice via edge-tts, run on a machine with internet), `cape_explainer_audio.py` (piano score and mix), `cape_geo.py` (map data). Render the six scenes separately, join with the concat demuxer, then mux the audio. The MP4s are not stored in the repo (`*.mp4` is ignored).
+
+
+## Santa Barbara Wine Country Explained (standalone explainer, 67.5 s)
+Files: `sbwc_reel.py` (renderer), `sbwc_geo.py` + `data/geo/santa_barbara_wine.json` (real AVA boundaries, coast, county), `sbwc_timing.py`, `sbwc_vo.py` (Kokoro narration), `sbwc_audio.py` (piano score + mix), `CAPTION_SANTA_BARBARA_EXPLAINED.md` (caption, notes, verification block). Photos `photos/sbwc_*.jpg` (credits on screen and in the caption).
+No In the Cellar branding; "The Field Guide" appears only on the closing FOLLOW card.
+Render: `python3 sbwc_vo.py VO_DIR`, then `python3 sbwc_reel.py --render OUT.mp4 SCENE` for scenes 0-5, join with the concat demuxer, mux `sbwc_audio.py` output.
