@@ -39,7 +39,7 @@ OCEAN, OCEAN_DEEP = (14, 44, 70), (8, 28, 48)
 LAND, LAND_EDGE = (66, 74, 58), (176, 204, 196)
 FOG = (236, 244, 250)
 C_SM, C_SRH, C_BAL, C_LO, C_HC = (96, 206, 226), (84, 166, 255), (92, 214, 168), (236, 204, 96), (255, 138, 64)
-CHIP_Y, HEAD_Y0, NODE_Y, CREDIT_Y = 205, 318, 1598, 1886
+CHIP_Y, HEAD_Y0, NODE_Y, CREDIT_Y = 165, 318, 1598, 1886
 LIT_AT = [5.0, 20.0, 32.5, 45.0]
 FILL_DONE = [20.0, 32.5, 45.0]
 NODE_LABELS = ["FOG", "BENCH", "SOILS", "HEAT"]
@@ -80,23 +80,22 @@ def T(dst, txt, fname, size, color, x, y, **kw):
     return text(dst, txt, fname, size, color, x, y, glow=(9, (0, 0, 0), 0.75), **kw)
 
 
-def chip(dst, label, u, D, y=CHIP_Y, delay=0.0, fill=CHIP_FILL):
-    q = out_back(prog(u, delay, delay + 0.4))
-    if q <= 0:
+def chip(dst, label, u, D, y=CHIP_Y, delay=0.0, fill=None):
+    """Page title kicker (the AVA name or topic): plain white all-caps sans, no pill."""
+    p = out_cubic(prog(u, delay, delay + 0.45))
+    if p <= 0:
         return
-    size = fit(label, "black", 38, 900, 2)
-    tw = text_width(label, "black", size, 2) + 64
-    hh = size * 0.98
-    a = 1.0 - clamp(prog(u, D - 0.3, D))
-    round_rect(dst, 540 - tw / 2 * q, y - hh * q, 540 + tw / 2 * q, y + hh * q, int(hh), fill, a)
-    text(dst, label, "black", size, WHITE, 540, y + size * 0.36, align="center", tracking=2, alpha=min(1, q * 1.2) * a, scale=q)
+    size = fit(label, "cond", 70, 1000, 3)
+    a = p * (1.0 - clamp(prog(u, D - 0.3, D)))
+    T(dst, label, "cond", size, WHITE, 540, y + 20 + (1 - p) * 40, align="center", tracking=3, alpha=a)
 
 
-def headline(dst, lines, u, D, y0=HEAD_Y0, size=96, delay=0.12, colors=(GOLD, WHITE)):
+def headline(dst, lines, u, D, y0=HEAD_Y0, size=96, delay=0.12, colors=(WHITE, WHITE)):
+    size = int(size * 1.3)
     for i, ln in enumerate(lines):
-        s = fit(ln, "cond", size, 960, 1)
+        s = fit(ln, "cond", size, 1000, 1)
         p = out_cubic(prog(u, delay + 0.08 * i, delay + 0.55 + 0.08 * i))
-        T(dst, ln, "cond", s, colors[min(i, len(colors) - 1)], 540 + (1 - p) * 70, y0 + i * (size + 6), align="center", tracking=1,
+        T(dst, ln, "cond", s, colors[min(i, len(colors) - 1)], 540 + (1 - p) * 70, y0 + 40 + i * (size + 4), align="center", tracking=1,
           alpha=p * (1.0 - clamp(prog(u, D - 0.3, D))))
 
 
@@ -342,8 +341,8 @@ def hook_photo(t):
 
 def hook_layers(f, t):
     shade(f, top=0.62, bottom=0.70)
-    sz = min(fit(x, "cond", 150, 940, 2) for x in ("SANTA BARBARA", "WINE COUNTRY", "EXPLAINED"))
-    T(f, "SANTA BARBARA", "cond", sz, GOLD, 540, 520, align="center", tracking=2)
+    sz = min(fit(x, "cond", 190, 1000, 2) for x in ("SANTA BARBARA", "WINE COUNTRY", "EXPLAINED"))
+    T(f, "SANTA BARBARA", "cond", sz, WHITE, 540, 520, align="center", tracking=2)
     T(f, "WINE COUNTRY", "cond", sz, WHITE, 540, 520 + sz + 14, align="center", tracking=2)
     T(f, "EXPLAINED", "cond", sz, WHITE, 540, 520 + 2 * (sz + 14), align="center", tracking=2)
     cv2.line(f, (300, 520 + 2 * (sz + 14) + 56), (780, 520 + 2 * (sz + 14) + 56), GOLD, 6, cv2.LINE_AA)
@@ -388,8 +387,7 @@ def photo_card(f, name, t, t0, t1, fx, fy, cap, cred, y0=520, h=830, zoom=1.0, m
     f[ys0:ys1, x0:x0 + 900] = f[ys0:ys1, x0:x0 + 900] * (1 - mm) + sub * mm
     if cap:
         yb = min(yi + h - 28, H - 20)
-        round_rect(f, x0 + 28, yb - 52, x0 + 28 + text_width(cap, "condb", 32, 1) + 44, yb + 14, 30, (6, 12, 16), 0.72)
-        text(f, cap, "condb", 32, WHITE, x0 + 50, yb - 8, tracking=1)
+        T(f, cap.upper(), "cond", 40, WHITE, x0 + 36, yb - 6, tracking=2)
     credit(f, cred, a=1 - a_out, y=CREDIT_Y)
 
 
@@ -507,7 +505,7 @@ def scene1(t):
     label(f, cam, "PACIFIC OCEAN", -121.15 if t < 12 else -120.95, 34.40 if t < 12 else 34.45, 36, (150, 190, 220), tracking=6, a=clamp(prog(t, 5.5, 6.5)) * 0.9, fname="med")
     tl = clamp(prog(t, 15.0, 16.0))
     if tl > 0:
-        label(f, cam, "SANTA MARIA VALLEY", -120.28, 34.985, 34, C_SM, a=tl, tracking=2)
+        label(f, cam, "SANTA MARIA VALLEY", -120.28, 34.985, 40, WHITE, a=tl, tracking=2)
         label(f, cam, "SANTA YNEZ VALLEY", -120.17, 34.52, 34, WHITE, a=tl, tracking=2)
     sched_note(f, t, 15.0, 22.5)
     shade(f, top=0.70, bottom=0.62)
@@ -573,7 +571,7 @@ def scene2(t):
     dot(f, cam, lon, lat, 8)
     label(f, cam, "Santa Maria", lon, lat, 30, WHITE, dy=-26, fname="med", tracking=0, a=1 - clamp(prog(u, 3.0, 3.6)))
     lab = clamp(prog(u, 1.8, 2.6)) * (1 - clamp(prog(u, 3.0, 3.6)))
-    label(f, cam, "SANTA MARIA VALLEY AVA", -120.28, 34.985, 34, C_SM, a=lab, tracking=2)
+    label(f, cam, "SANTA MARIA VALLEY AVA", -120.28, 34.985, 40, WHITE, a=lab, tracking=2)
     shade(f, top=0.70, bottom=0.62)
     chip(f, "SANTA MARIA VALLEY", u, 12.5)
     headline(f, ["FOG MEETS", "THE BENCHLANDS"], u, 12.5, delay=0.3, size=90)
@@ -603,9 +601,9 @@ def scene3(t):
         dot(f, cam, lon, lat, 7)
         label(f, cam, nm, lon, lat, 30, WHITE, dy=-22 if nm == "Lompoc" else 44, fname="med", tracking=0)
     a1 = clamp(prog(u, 1.8, 2.6))
-    label(f, cam, "PURISIMA HILLS", -120.32, 34.72, 30, (206, 214, 176), a=a1, tracking=3)
-    label(f, cam, "SANTA ROSA HILLS", -120.33, 34.553, 30, (206, 214, 176), a=a1, tracking=3)
-    label(f, cam, "STA. RITA HILLS", -120.33, 34.665, 36, C_SRH, a=a1, tracking=2)
+    label(f, cam, "PURISIMA HILLS", -120.32, 34.695, 30, WHITE, a=a1, tracking=3)
+    label(f, cam, "SANTA ROSA HILLS", -120.33, 34.553, 30, WHITE, a=a1, tracking=3)
+    label(f, cam, "STA. RITA HILLS", -120.33, 34.665, 42, WHITE, a=a1, tracking=2)
     ea = clamp(prog(u, 3.2, 4.2)) * (1 - clamp(prog(u, 8.0, 8.4)))        # the east-west aspect, open to the sea
     if ea > 0:
         ax, ay = cam.xy(-120.425, 34.60)
@@ -651,7 +649,7 @@ def scene4(t):
         T(f, "NORTH–SOUTH", "condb", 32, WHITE, min(xr, W - 190), yr - 6, align="center", tracking=2, alpha=la)
         T(f, "canyon", "med", 30, FOG, min(xr, W - 190), yr + 32, align="center", alpha=la)
     lx, ly = cam.xy((bb[0] + bb[2]) / 2, bb[1])
-    T(f, "BALLARD CANYON", "condb", 36, C_BAL, 540, ly + 52, align="center", tracking=2, alpha=clamp(prog(u, 2.2, 3.0)) * (1 - clamp(prog(u, 6.4, 6.8))))
+    T(f, "BALLARD CANYON", "cond", 42, WHITE, 540, ly + 52, align="center", tracking=2, alpha=clamp(prog(u, 2.2, 3.0)) * (1 - clamp(prog(u, 6.4, 6.8))))
     shade(f, top=0.70, bottom=0.62)
     chip(f, "BALLARD CANYON", u, 12.5)
     headline(f, ["SHELTERED", "AND WARMER"], u, 12.5, delay=0.3, size=96)
@@ -731,7 +729,7 @@ def scene6(t):
     fog_overlay(f, cam, t, a=0.45 * (1 - wide), grow=1.0, wide=1.0)
     bb = D["Happy Canyon of Santa Barbara"]["bbox"]
     hl = clamp(prog(u, 2.4, 3.2)) * (1 - wide) * (1 - clamp(prog(u, 4.8, 5.2)))
-    label(f, cam, "HAPPY CANYON", (bb[0] + bb[2]) / 2, bb[1], 36, C_HC, dy=52, a=hl, tracking=2)
+    label(f, cam, "HAPPY CANYON", (bb[0] + bb[2]) / 2, bb[1], 42, WHITE, dy=52, a=hl, tracking=2)
     xw, xe = D["Sta. Rita Hills"]["bbox"][0], bb[2]
     ax, ay = cam.xy(xw, 34.545)
     bx, by = cam.xy(xe, 34.545)
@@ -779,7 +777,7 @@ def scene7(t):
     cards_a = clamp(prog(t, R0 + 0.1, R0 + 0.5)) * (1.0 - clamp(prog(t, R0 + 5.0, R0 + 5.5)))
     if cards_a > 0:
         chip(f, "27 MILES, OVER 70 VARIETIES", 9.0, 99.0, fill=CHIP_FILL)
-        T(f, "PLANTED ACRES", "cond", 92, GOLD, 540, 340, align="center", alpha=cards_a, tracking=1)
+        T(f, "PLANTED ACRES", "cond", 110, WHITE, 540, 340, align="center", alpha=cards_a, tracking=1)
         mx = 3200.0
         for i, (nm, ac) in enumerate(ACRES):
             q = out_cubic(prog(t, R0 + 0.5 + 0.22 * i, R0 + 1.2 + 0.22 * i))
