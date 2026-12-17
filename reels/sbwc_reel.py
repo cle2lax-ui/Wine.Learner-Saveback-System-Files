@@ -477,6 +477,60 @@ def fit_cam(bb, wpx=900, hpx=520):
     return ((bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2, ppd)
 
 
+def anim_arrow(f, p0, p1, color, t, t0, t1, width=8, speed=140.0):
+    """An arrow that draws itself on from p0 to p1 starting at t0, then streams moving dashes along its length until it fades out at t1."""
+    g = out_cubic(prog(t, t0, t0 + 1.3)) * (1 - clamp(prog(t, t1, t1 + 1.0)))
+    grow = out_cubic(prog(t, t0, t0 + 1.3))
+    if g <= 0:
+        return
+    x0, y0 = p0
+    x1, y1 = p1
+    L = math.hypot(x1 - x0, y1 - y0)
+    ux, uy = (x1 - x0) / L, (y1 - y0) / L
+    e = L * grow
+    col = tuple(int(c * g) for c in color)
+    xe, ye = x0 + ux * e, y0 + uy * e
+    cv2.line(f, (int(x0), int(y0)), (int(xe), int(ye)), col, width, cv2.LINE_AA)
+    if grow > 0.98:                                              # streaming chevrons: the direction of the ranges
+        per = 110.0
+        off = (t * speed) % per
+        d = off
+        while d < L - 40:
+            cx, cy = x0 + ux * d, y0 + uy * d
+            a = math.sin(math.pi * d / L)
+            pts = np.array([[cx - ux * 22 - uy * 18, cy - uy * 22 + ux * 18], [cx, cy], [cx - ux * 22 + uy * 18, cy - uy * 22 - ux * 18]], np.int32)
+            cv2.polylines(f, [pts], False, tuple(int(255 * g * a) for _ in range(3)), 5, cv2.LINE_AA)
+            d += per
+    hx, hy = xe, ye
+    head = np.array([[hx, hy], [hx - ux * 40 - uy * 24, hy - uy * 40 + ux * 24], [hx - ux * 40 + uy * 24, hy - uy * 40 - ux * 24]], np.int32)
+    cv2.fillPoly(f, [head], col, cv2.LINE_AA)
+
+
+def mountains(f, cam, lon0, lon1, lat, t, t0, t1, n=13, seed=5):
+    """A row of little peaks marching west to east (schematic icons), each popping up in turn."""
+    rg = np.random.default_rng(seed)
+    out = 1 - clamp(prog(t, t1, t1 + 0.8))
+    for i in range(n):
+        s = i / (n - 1)
+        a = out_back(prog(t, t0 + 1.6 * s, t0 + 1.6 * s + 0.45)) * out
+        if a <= 0:
+            continue
+        x, y = cam.xy(lon0 + (lon1 - lon0) * s, lat + 0.012 * math.sin(s * 5.0))
+        if not (60 < x < W - 60 and 120 < y < H - 20):
+            continue
+        h = (88 + 62 * math.sin(math.pi * s) + rg.uniform(-12, 14)) * min(1.0, a)
+        w = h * 0.95
+        base = [(x - w, y), (x + w, y)]
+        peak = (x + rg.uniform(-6, 6), y - h)
+        dark = (74, 70, 66)
+        lit = (176, 164, 140)
+        m = min(1.0, max(0.0, a))
+        cv2.fillPoly(f, [np.array([(x - w, y), peak, (x + w, y)], np.int32)], tuple(int(c * m + f[int(y) - 2, int(x)][k] * (1 - m)) for k, c in enumerate(dark)), cv2.LINE_AA)
+        cv2.fillPoly(f, [np.array([(x - w, y), peak, (x + w * 0.05, y)], np.int32)], tuple(int(c * m + f[int(y) - 2, int(x)][k] * (1 - m)) for k, c in enumerate(lit)), cv2.LINE_AA)
+        if h > 70:
+            cv2.fillPoly(f, [np.array([(peak[0] - 0.22 * h, peak[1] + 0.26 * h), peak, (peak[0] + 0.2 * h, peak[1] + 0.24 * h), (peak[0], peak[1] + 0.17 * h)], np.int32)], (244, 246, 250), cv2.LINE_AA)
+
+
 # ---- scene 1: the climate, the Transverse Ranges and the fog funnel
 S1_KEYS = [(5.0, -120.9, 34.62, 340), (11.0, -120.9, 34.62, 340), (15.0, -120.45, 34.76, 980), (22.5, -120.35, 34.74, 1250)]
 
@@ -490,30 +544,36 @@ def scene1(t):
     g = clamp(prog(t, 12.0, 16.5))
     if g > 0:
         fog_overlay(f, cam, t, a=clamp(prog(t, 12.0, 13.2)), grow=g)
-    wl = clamp(prog(t, 5.3, 6.2)) * (1 - clamp(prog(t, 11.0, 12.2)))
+    x0, y0 = cam.xy(-120.62, 35.75)
+    x1, y1 = cam.xy(-120.62, 35.15)
+    anim_arrow(f, (x0, y0), (x1, y1), GOLD, t, 5.3, 11.0)
+    wl = clamp(prog(t, 6.0, 6.8)) * (1 - clamp(prog(t, 11.0, 12.0)))
     if wl > 0:
-        x0, y0 = cam.xy(-120.62, 35.75)
-        x1, y1 = cam.xy(-120.62, 35.15)
-        cv2.arrowedLine(f, (int(x0), int(y0)), (int(x1), int(y1)), tuple(int(c * wl) for c in GOLD), 8, cv2.LINE_AA, tipLength=0.22)
         T(f, "COAST RANGES", "condb", 34, GOLD, x0 + 34, y0 + 70, tracking=3, alpha=wl)
         T(f, "run north to south", "med", 30, WHITE, x0 + 34, y0 + 112, alpha=wl)
-        a0, b0 = cam.xy(-120.42, 34.55)
-        a1, b1 = cam.xy(-119.55, 34.55)
-        cv2.arrowedLine(f, (int(a0), int(b0)), (int(a1), int(b1)), tuple(int(c * wl) for c in C_SRH), 8, cv2.LINE_AA, tipLength=0.14)
+    a0, b0 = cam.xy(-120.42, 34.55)
+    a1, b1 = cam.xy(-119.55, 34.55)
+    anim_arrow(f, (a0, b0), (a1, b1), C_SRH, t, 6.6, 11.0)
+    if wl > 0:
         T(f, "TRANSVERSE RANGES", "condb", 34, C_SRH, (a0 + a1) / 2, b0 - 80, align="center", tracking=3, alpha=wl)
         T(f, "run east to west", "med", 30, WHITE, (a0 + a1) / 2, b0 - 38, align="center", alpha=wl)
+    mountains(f, cam, -120.64, -120.0, 34.50, t, 18.0, 99.0, n=11)
+    ml_a = clamp(prog(t, 18.0, 18.8))
+    if ml_a > 0:
+        xm, ym = cam.xy(-120.32, 34.50)
+        T(f, "TRANSVERSE RANGES", "cond", 44, WHITE, xm, ym - 215, align="center", tracking=3, alpha=ml_a)
     label(f, cam, "PACIFIC OCEAN", -121.15 if t < 12 else -120.95, 34.40 if t < 12 else 34.45, 36, (150, 190, 220), tracking=6, a=clamp(prog(t, 5.5, 6.5)) * 0.9, fname="med")
     tl = clamp(prog(t, 15.0, 16.0))
     if tl > 0:
         label(f, cam, "SANTA MARIA VALLEY", -120.28, 34.985, 40, WHITE, a=tl, tracking=2)
-        label(f, cam, "SANTA YNEZ VALLEY", -120.17, 34.52, 34, WHITE, a=tl, tracking=2)
+        label(f, cam, "SANTA YNEZ VALLEY", -120.17, 34.575, 40, WHITE, a=tl * (1 - clamp(prog(t, 17.4, 18.0))), tracking=2)
     sched_note(f, t, 15.0, 22.5)
     shade(f, top=0.70, bottom=0.62)
     chip(f, "A CLIMATE LIKE NO OTHER", u, 17.5)
     headline(f, ["MOUNTAINS THAT RUN", "EAST TO WEST"], u, 17.5, delay=0.3)
-    photo_card(f, "sbwc_us_sb_valley.jpg", t, 17.2, 22.5, 0.5, 0.45, "Santa Barbara, California", "Photo: Mason Field / Unsplash", y0=540, h=760, zoom=1.0)
-    if t < 17.2:
-        credit(f, "Boundaries: UC Davis AVA Project (CC0) · Coast: Natural Earth", a=0.85)
+    photo_card(f, "sbwc_us_sb_valley.jpg", t, 19.9, 22.5, 0.5, 0.45, "Santa Barbara, California", "Photo: Mason Field / Unsplash", y0=860, h=480, zoom=1.0)
+    if t < 19.9:
+        credit(f, "Boundaries: UC Davis AVA Project (CC0) · Coast: Natural Earth · mountain icons and arrows: schematic", a=0.85)
     return f
 
 
