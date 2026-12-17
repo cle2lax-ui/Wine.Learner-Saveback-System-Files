@@ -44,7 +44,7 @@ LIT_AT = [5.0, 20.0, 32.5, 45.0]
 FILL_DONE = [20.0, 32.5, 45.0]
 NODE_LABELS = ["FOG", "BENCH", "SOILS", "HEAT"]
 NODE_GAP = 230
-R0 = 60.0
+R0 = SCENES[-1][0]
 
 
 # ------------------------------------------------------------------------------------------ photos
@@ -376,23 +376,94 @@ def map_scene_common(t, cam, u, D, head, chipt, labels=True):
     return f, ml
 
 
-# ---- scene 1: the fog funnel
-S1_KEYS = [(5.0, -120.9, 34.62, 340), (9.5, -120.9, 34.62, 340), (13.0, -120.45, 34.76, 980), (20.0, -120.35, 34.74, 1250)]
+# ---- bottle cards: the bottle appears as its producer is named. Photo slots fill from photos/ (Steve supplies bottle photography); no photo, no frame.
+PHOTOS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "photos")
+BOTTLES = {"bien_nacido": ("sbwc_bottle_bien_nacido.png", "BIEN NACIDO", "Pinot Noir · Chardonnay", "Santa Maria Valley AVA", C_SM),
+           "sanford": ("bb_sanford_sb.png", "SANFORD", "Sanford & Benedict Pinot Noir", "Sta. Rita Hills AVA", C_SRH),
+           "stolpman": ("sbwc_bottle_stolpman.png", "STOLPMAN VINEYARDS", "Estate Syrah", "Ballard Canyon AVA", C_BAL),
+           "brave_maiden": ("sbwc_bottle_brave_maiden.png", "BRAVE & MAIDEN", "Cabernet Sauvignon", "Santa Ynez Valley AVA", C_LO),
+           "star_lane": ("sbwc_bottle_star_lane.png", "STAR LANE", "Cabernet Sauvignon · Sauvignon Blanc", "Happy Canyon of Santa Barbara AVA", C_HC)}
+_bott = {}
+
+
+def bottle_img(fname, hh):
+    if (fname, hh) not in _bott:
+        p = os.path.join(PHOTOS_DIR, fname)
+        if not os.path.exists(p):
+            _bott[(fname, hh)] = None
+        else:
+            im = Image.open(p).convert("RGBA")
+            s = min(hh / im.height, 230 / im.width)
+            im = im.resize((max(1, int(im.width * s)), max(1, int(im.height * s))), Image.LANCZOS)
+            a = np.asarray(im).astype(np.float32)
+            _bott[(fname, hh)] = a
+    return _bott[(fname, hh)]
+
+
+def bottle_card(f, t, t0, t1, key, y=1000, h=330):
+    fname, name, wine, app, col = BOTTLES[key]
+    a_in = out_cubic(prog(t, t0, t0 + 0.55))
+    a_out = clamp(prog(t, t1 - 0.35, t1))
+    al = a_in * (1 - a_out)
+    if al <= 0:
+        return
+    y0 = int(y + (1 - a_in) * 70 + a_out * 70)
+    round_rect(f, 50, y0, 1030, y0 + h, 30, (8, 14, 20), 0.86 * al)
+    cv2.rectangle(f, (50, y0 + 20), (60, y0 + h - 20), tuple(int(c * al) for c in col), -1)
+    img = bottle_img(fname, h - 36)
+    x = 96
+    if img is not None:
+        ih, iw = img.shape[:2]
+        by = y0 + (h - ih) // 2
+        rgb, aa = img[..., :3], img[..., 3:4] / 255.0 * al
+        f[by:by + ih, 96:96 + iw] = f[by:by + ih, 96:96 + iw] * (1 - aa) + rgb * aa
+        x = 96 + iw + 44
+    wmax = 1000 - x
+    s1 = fit(name, "cond", 66, wmax, 1)
+    T(f, name, "cond", s1, GOLD, x, y0 + 100, tracking=1, alpha=al)
+    s2 = fit(wine, "med", 36, wmax)
+    T(f, wine, "med", s2, WHITE, x, y0 + 160, alpha=al)
+    s3 = fit(app, "condb", 32, wmax, 1)
+    T(f, app, "condb", s3, tuple(min(255, int(c * 1.1)) for c in col), x, y0 + 214, tracking=1, alpha=al)
+
+
+def info_row(f, t, t0, t1, i, title, sub, col, y=1070):
+    a = out_cubic(prog(t, t0, t0 + 0.6)) * (1 - clamp(prog(t, t1 - 0.3, t1)))
+    if a <= 0:
+        return
+    yy = y + i * 84 - (1 - a) * 30
+    round_rect(f, 60, yy - 4, 1020, yy + 68, 22, (8, 14, 20), 0.80 * a)
+    cv2.rectangle(f, (60, int(yy - 4)), (70, int(yy + 68)), tuple(int(c * a) for c in col), -1)
+    text(f, title, "condb", 34, WHITE, 100, yy + 32, tracking=1, alpha=a)
+    text(f, sub, "med", 30, (236, 226, 190), 100, yy + 64, alpha=a)
+
+
+def sched_note(f, t, t0, t1):
+    a = clamp(prog(t, t0, t0 + 0.5)) * (1 - clamp(prog(t, t1 - 0.4, t1)))
+    if a > 0:
+        T(f, "fog paths: schematic", "med", 30, (200, 216, 228), 540, 1366, align="center", alpha=a)
+
+
+def fit_cam(bb, wpx=900, hpx=520):
+    dlon, dlat = bb[2] - bb[0], bb[3] - bb[1]
+    ppd = min(wpx / dlon, hpx / (dlat * 1.216))
+    return ((bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2, ppd)
+
+
+# ---- scene 1: the climate, the Transverse Ranges and the fog funnel
+S1_KEYS = [(5.0, -120.9, 34.62, 340), (11.0, -120.9, 34.62, 340), (15.0, -120.45, 34.76, 980), (22.5, -120.35, 34.74, 1250)]
 
 
 def scene1(t):
     u = t - 5.0
     cam = cam_at(S1_KEYS, t)
     f, ml = base_map(cam, t)
-    D = G.load()
-    fade_ava = clamp(prog(t, 12.0, 13.2))
+    fade_ava = clamp(prog(t, 14.0, 15.2))
     draw_avas(f, cam, ["Santa Maria Valley", "Santa Ynez Valley", "Sta. Rita Hills"], a_fill=0.26 * fade_ava, a_line=0.85 * fade_ava)
-    # fog: streams appear when the camera has settled on the county
-    g = clamp(prog(t, 10.0, 14.5))
+    g = clamp(prog(t, 12.0, 16.5))
     if g > 0:
-        fog_overlay(f, cam, t, a=clamp(prog(t, 10.0, 11.2)), grow=g)
-    # wide view labels: the coast runs north-south, then turns east at Point Conception
-    wl = clamp(prog(t, 5.3, 6.2)) * (1 - clamp(prog(t, 9.5, 10.6)))
+        fog_overlay(f, cam, t, a=clamp(prog(t, 12.0, 13.2)), grow=g)
+    wl = clamp(prog(t, 5.3, 6.2)) * (1 - clamp(prog(t, 11.0, 12.2)))
     if wl > 0:
         x0, y0 = cam.xy(-120.62, 35.75)
         x1, y1 = cam.xy(-120.62, 35.15)
@@ -404,29 +475,28 @@ def scene1(t):
         cv2.arrowedLine(f, (int(a0), int(b0)), (int(a1), int(b1)), tuple(int(c * wl) for c in C_SRH), 8, cv2.LINE_AA, tipLength=0.14)
         T(f, "TRANSVERSE RANGES", "condb", 34, C_SRH, (a0 + a1) / 2, b0 - 80, align="center", tracking=3, alpha=wl)
         T(f, "run east to west", "med", 30, WHITE, (a0 + a1) / 2, b0 - 38, align="center", alpha=wl)
-    label(f, cam, "PACIFIC OCEAN", -121.15 if t < 10 else -120.95, 34.40 if t < 10 else 34.45, 36, (150, 190, 220), tracking=6, a=clamp(prog(t, 5.5, 6.5)) * 0.9, fname="med")
-    tl = clamp(prog(t, 13.0, 14.0))
+    label(f, cam, "PACIFIC OCEAN", -121.15 if t < 12 else -120.95, 34.40 if t < 12 else 34.45, 36, (150, 190, 220), tracking=6, a=clamp(prog(t, 5.5, 6.5)) * 0.9, fname="med")
+    tl = clamp(prog(t, 15.0, 16.0))
     if tl > 0:
         label(f, cam, "SANTA MARIA VALLEY", -120.28, 34.985, 34, C_SM, a=tl, tracking=2)
         label(f, cam, "SANTA YNEZ VALLEY", -120.17, 34.52, 34, WHITE, a=tl, tracking=2)
-        T(f, "fog paths: schematic", "med", 30, (200, 216, 228), 540, 1366, align="center", alpha=tl)
+    sched_note(f, t, 15.0, 22.5)
     shade(f, top=0.70, bottom=0.62)
-    chip(f, "THE FOG FUNNEL", u, 15.0)
-    headline(f, ["MOUNTAINS THAT RUN", "EAST TO WEST"], u, 15.0, delay=0.3)
-    photo_card(f, "sbwc_us_sb_valley.jpg", t, 15.4, 20.0, 0.5, 0.45, "Santa Barbara, California", "Photo: Mason Field / Unsplash", y0=540, h=760, zoom=1.0)
-    if t < 15.4:
+    chip(f, "A CLIMATE LIKE NO OTHER", u, 17.5)
+    headline(f, ["MOUNTAINS THAT RUN", "EAST TO WEST"], u, 17.5, delay=0.3)
+    photo_card(f, "sbwc_us_sb_valley.jpg", t, 17.2, 22.5, 0.5, 0.45, "Santa Barbara, California", "Photo: Mason Field / Unsplash", y0=540, h=760, zoom=1.0)
+    if t < 17.2:
         credit(f, "Boundaries: UC Davis AVA Project (CC0) · Coast: Natural Earth", a=0.85)
-    nodes(f, t)
     return f
 
 
-# ---- scene 2: the Santa Maria Bench
-S2_KEYS = [(20.0, -120.45, 34.74, 1250), (22.4, -120.30, 34.935, 2900), (32.5, -120.28, 34.93, 3000)]
+# ---- scene 2: Santa Maria Valley, the benchlands, Bien Nacido
+S2_KEYS = [(22.5, -120.45, 34.74, 1250), (25.0, -120.30, 34.935, 2900), (35.0, -120.28, 34.93, 3000)]
 
 
-def profile_card(f, t, u):
+def profile_card(f, t, u, u0=3.0, u1=8.4):
     """Schematic west-to-east profile of the Santa Maria Valley (labelled schematic): open valley, floor, then the Bench in the Tepusquet foothills."""
-    a = out_cubic(prog(u, 4.4, 5.0)) * (1 - clamp(prog(u, 12.2, 12.5)))
+    a = out_cubic(prog(u, u0, u0 + 0.6)) * (1 - clamp(prog(u, u1, u1 + 0.3)))
     if a <= 0:
         return
     y0, y1 = 1020, 1330
@@ -437,15 +507,14 @@ def profile_card(f, t, u):
         s = (x - 110) / 860
         h = 36 + 120 * (s ** 3) * 1.0 + 12 * math.sin(s * 9)
         if s < 0.18:
-            h = 104 - s / 0.18 * 52 + 28 * math.sin(s * 22)            # west: the low Solomon Hills
+            h = 104 - s / 0.18 * 52 + 28 * math.sin(s * 22)
         prof.append((x, y1 - 76 - h))
     poly = [(110, y1 - 70)] + prof + [(970, y1 - 70)]
-    fill = np.array((92, 104, 70), np.float32)
     from reel_lib import fill_poly
     fill_poly(f, poly, (88, 98, 66), 0.95 * a)
     stroke_path(f, prof, (210, 226, 200), 4, a)
     rg = np.random.default_rng(2)
-    for _ in range(46):                                                 # rocky alluvium: stones on the bench (right), fine sand on the floor (middle)
+    for _ in range(46):
         s = rg.uniform(0.62, 0.97)
         x = 110 + s * 860
         yy = y1 - 70 - rg.uniform(4, 34)
@@ -459,63 +528,47 @@ def profile_card(f, t, u):
     text(f, "EAST", "condb", 30, MUTED, 970, y0 + 52, align="right", tracking=3, alpha=a)
     text(f, "SANTA MARIA VALLEY, SCHEMATIC", "condb", 30, GOLD, 540, y0 + 52, align="center", tracking=2, alpha=a)
     cv2.arrowedLine(f, (150, y0 + 100), (420, y0 + 100), tuple(int(c * a) for c in FOG), 6, cv2.LINE_AA, tipLength=0.15)
-    text(f, "fog, unblocked", "med", 30, FOG, 440, y0 + 112, alpha=a)
+    text(f, "fog rolls in", "med", 30, FOG, 440, y0 + 112, alpha=a)
     text(f, "sandy clay shale loam", "med", 30, (234, 218, 160), 300, y1 - 18, align="center", alpha=a)
-    text(f, "SANTA MARIA BENCH", "condb", 32, WHITE, 822, y0 + 108, align="center", tracking=1, alpha=a)
-    text(f, "rocky alluvium", "med", 30, (226, 214, 190), 822, y1 - 18, align="center", alpha=a)
+    text(f, "THE BENCHLANDS", "condb", 32, WHITE, 822, y0 + 108, align="center", tracking=1, alpha=a)
+    text(f, "higher, rocky shale", "med", 30, (226, 214, 190), 822, y1 - 18, align="center", alpha=a)
 
 
 def scene2(t):
-    u = t - 20.0
+    u = t - 22.5
     cam = cam_at(S2_KEYS, t)
     f, ml = base_map(cam, t)
     draw_avas(f, cam, ["Santa Maria Valley"], a_fill=0.30, a_line=0.95, lw=3)
     fog_overlay(f, cam, t, a=1.0, grow=1.0, wide=1.6)
-    for nm in ("Santa Maria",):
-        lon, lat = G.TOWNS[nm]
-        dot(f, cam, lon, lat, 8)
-        label(f, cam, "Santa Maria", lon, lat, 30, WHITE, dy=-26, dx=0, fname="med", tracking=0, a=1 - clamp(prog(u, 4.0, 4.6)))
-    lab = clamp(prog(u, 1.8, 2.6)) * (1 - clamp(prog(u, 4.0, 4.6)))
+    lon, lat = G.TOWNS["Santa Maria"]
+    dot(f, cam, lon, lat, 8)
+    label(f, cam, "Santa Maria", lon, lat, 30, WHITE, dy=-26, fname="med", tracking=0, a=1 - clamp(prog(u, 3.0, 3.6)))
+    lab = clamp(prog(u, 1.8, 2.6)) * (1 - clamp(prog(u, 3.0, 3.6)))
     label(f, cam, "SANTA MARIA VALLEY AVA", -120.28, 34.985, 34, C_SM, a=lab, tracking=2)
     shade(f, top=0.70, bottom=0.62)
-    chip(f, "THE SANTA MARIA BENCH", u, 12.5)
-    headline(f, ["FOG POURS IN.", "THE BENCH ANSWERS."], u, 12.5, delay=0.3, size=86)
-    T(f, "fog paths: schematic", "med", 30, (200, 216, 228), 540, 1366, align="center", alpha=1 - clamp(prog(u, 11.8, 12.3)))
-    profile_card(f, t, u)
-    photo_card(f, "sbwc_us_santa_maria_vines.jpg", t, 26.2, 30.2, 0.5, 0.5, "Santa Maria Valley AVA", "Photo: Tim Mossholder / Unsplash", y0=520, h=470, zoom=1.0)
-    if t < 26.2 or t > 30.2:
-        credit(f, "Bench per santamariavalley.com · Boundaries: UC Davis AVA Project (CC0)", a=0.85)
-    nodes(f, t)
+    chip(f, "SANTA MARIA VALLEY", u, 12.5)
+    headline(f, ["FOG MEETS", "THE BENCHLANDS"], u, 12.5, delay=0.3, size=90)
+    sched_note(f, t, 22.5 + 2.0, 22.5 + 8.6)
+    profile_card(f, t, u, 3.0, 7.6)
+    photo_card(f, "sbwc_us_santa_maria_vines.jpg", t, 22.5 + 8.2, 35.0, 0.5, 0.5, "Santa Maria Valley AVA", "Photo: Tim Mossholder / Unsplash", y0=520, h=440, zoom=1.0)
+    bottle_card(f, t, 22.5 + 8.6, 35.0, "bien_nacido")
+    if t < 22.5 + 8.2:
+        credit(f, "Benchlands per santamariavalley.com · Boundaries: UC Davis AVA Project (CC0)", a=0.85)
     return f
 
 
-# ---- scene 3: soils, west to east
-S3_KEYS = [(32.5, -120.28, 34.74, 1800), (35.0, -120.30, 34.57, 2700), (45.0, -120.30, 34.57, 2700)]
-SOILS = [("SANTA MARIA VALLEY", "sandy clay shale loam", C_SM, (236, 214, 150)),
-         ("STA. RITA HILLS", "calcium-rich, a diverse mix of soils", C_SRH, (236, 236, 226)),
-         ("LOS OLIVOS DISTRICT", "alluvial terraces above the Santa Ynez River", C_LO, (214, 186, 140))]
-
-
-def soil_swatch(f, x, y, kind, a):
-    rg = np.random.default_rng(kind)
-    base = [(150, 128, 82), (214, 212, 200), (126, 100, 70)][kind]
-    cv2.rectangle(f, (x, y), (x + 76, y + 56), tuple(int(c * a) for c in base), -1)
-    for _ in range(26):
-        px, py = x + rg.uniform(4, 72), y + rg.uniform(4, 52)
-        c = tuple(int(min(255, c * rg.uniform(0.55, 1.25)) * a) for c in base)
-        cv2.circle(f, (int(px), int(py)), int(rg.uniform(2, 5)), c, -1, cv2.LINE_AA)
+# ---- scene 3: Sta. Rita Hills, Sanford
+S3_KEYS = [(35.0, -120.28, 34.74, 1800), (37.5, -120.30, 34.57, 2700), (47.5, -120.30, 34.57, 2700)]
 
 
 def scene3(t):
-    u = t - 32.5
+    u = t - 35.0
     cam = cam_at(S3_KEYS, t)
     f, ml = base_map(cam, t)
-    names = ["Sta. Rita Hills", "Ballard Canyon", "Los Olivos District"]
-    T(f, "fog paths: schematic", "med", 30, (200, 216, 228), 540, 1366, align="center", alpha=1 - clamp(prog(u, 11.8, 12.3)))
     draw_avas(f, cam, ["Santa Ynez Valley"], a_fill=0.08, a_line=0.55, lw=2)
-    draw_avas(f, cam, names, a_fill=0.28, a_line=0.95, lw=3)
+    draw_avas(f, cam, ["Sta. Rita Hills", "Ballard Canyon", "Los Olivos District"], a_fill=0.28, a_line=0.95, lw=3)
     draw_avas(f, cam, ["Santa Maria Valley"], a_fill=0.16, a_line=0.7, lw=2)
-    fog_overlay(f, cam, t, a=0.85, grow=1.0, wide=1.2)
+    fog_overlay(f, cam, t, a=0.9, grow=1.0, wide=1.2)
     for nm in ("Lompoc", "Buellton"):
         lon, lat = G.TOWNS[nm]
         dot(f, cam, lon, lat, 7)
@@ -523,98 +576,164 @@ def scene3(t):
     a1 = clamp(prog(u, 1.8, 2.6))
     label(f, cam, "PURISIMA HILLS", -120.32, 34.72, 30, (206, 214, 176), a=a1, tracking=3)
     label(f, cam, "SANTA ROSA HILLS", -120.33, 34.553, 30, (206, 214, 176), a=a1, tracking=3)
-    label(f, cam, "STA. RITA HILLS", -120.33, 34.634, 36, C_SRH, a=a1, tracking=2)
+    label(f, cam, "STA. RITA HILLS", -120.33, 34.665, 36, C_SRH, a=a1, tracking=2)
+    ea = clamp(prog(u, 3.2, 4.2)) * (1 - clamp(prog(u, 8.0, 8.4)))        # the east-west aspect, open to the sea
+    if ea > 0:
+        ax, ay = cam.xy(-120.425, 34.60)
+        bx, by = cam.xy(-120.235, 34.60)
+        cv2.arrowedLine(f, (int(bx), int(by)), (int(ax), int(ay)), tuple(int(c * ea) for c in WHITE), 7, cv2.LINE_AA, tipLength=0.10)
+        T(f, "EAST–WEST ASPECT", "condb", 32, WHITE, (ax + bx) / 2, ay + 46, align="center", tracking=2, alpha=ea)
+        T(f, "open to the Pacific", "med", 30, FOG, (ax + bx) / 2, ay + 84, align="center", alpha=ea)
     shade(f, top=0.70, bottom=0.62)
-    chip(f, "SOIL VARIETY", u, 12.5)
-    headline(f, ["FIRST TO MEET THE FOG:", "STA. RITA HILLS"], u, 12.5, delay=0.3, size=84)
-    # soil strip: appears row by row, west to east
-    for i, (nm, desc, col, sc) in enumerate(SOILS):
-        a = out_cubic(prog(u, 5.2 + 1.9 * i, 5.8 + 1.9 * i)) * (1 - clamp(prog(u, 12.2, 12.5)))
-        if a <= 0:
-            continue
-        y = 1070 + i * 84 - (1 - a) * 30
-        round_rect(f, 60, y - 4, 1020, y + 68, 22, (8, 14, 20), 0.78 * a)
-        cv2.rectangle(f, (60, int(y - 4)), (70, int(y + 68)), tuple(int(c * a) for c in col), -1)
-        soil_swatch(f, 90, int(y + 4), i, a)
-        text(f, nm, "condb", 34, WHITE, 190, y + 32, tracking=1, alpha=a)
-        text(f, desc, "med", 30, sc, 190, y + 64, alpha=a)
+    chip(f, "STA. RITA HILLS", u, 12.5)
+    headline(f, ["FIRST TO MEET", "THE FOG"], u, 12.5, delay=0.3, size=92)
+    sched_note(f, t, 35.0 + 2.0, 35.0 + 8.0)
+    info_row(f, t, 35.0 + 4.6, 35.0 + 8.4, 0, "DIATOMACEOUS EARTH", "from ancient sea beds", C_SRH)
+    info_row(f, t, 35.0 + 6.4, 35.0 + 8.4, 1, "CALCIUM-RICH SOILS", "a diverse mix, with limestone", C_SRH)
+    bottle_card(f, t, 35.0 + 8.6, 47.5, "sanford")
     credit(f, "WSET D3 · Boundaries: UC Davis AVA Project (CC0)", a=0.85)
-    nodes(f, t)
     return f
 
 
-# ---- scene 4: the heat ramp
-S4_KEYS = [(45.0, -120.30, 34.57, 2700), (47.5, -120.19, 34.535, 1900), (60.0, -120.19, 34.535, 1900)]
-RAMP = [("Sta. Rita Hills", "STA. RITA HILLS", "Pinot Noir · Chardonnay", "fog and wind keep it coolest", C_SRH),
-        ("Ballard Canyon", "BALLARD CANYON", "Syrah · Grenache", "overnight fog cools the nights", C_BAL),
-        ("Los Olivos District", "LOS OLIVOS DISTRICT", "Bordeaux · Rhône · Italian", "low diurnal range", C_LO),
-        ("Happy Canyon of Santa Barbara", "HAPPY CANYON", "Cabernet · Sauvignon Blanc", "high diurnal range", C_HC)]
-RAMP_AT = [1.0, 4.4, 6.6, 8.3]
+# ---- scene 4: Ballard Canyon, Stolpman
+def _ballard_keys():
+    c = fit_cam(G.load()["avas"]["Ballard Canyon"]["bbox"], 620, 520)
+    return [(47.5, -120.30, 34.57, 2700), (50.2, c[0], c[1] + 0.0, c[2]), (60.0, c[0], c[1], c[2])]
 
 
 def scene4(t):
-    u = t - 45.0
-    cam = cam_at(S4_KEYS, t)
+    u = t - 47.5
+    keys = _ballard_keys()
+    cam = cam_at(keys, t)
     f, ml = base_map(cam, t)
     D = G.load()["avas"]
-    cols = {n: r[4] for n, r in zip([x[0] for x in RAMP], RAMP)}
-    for i, (n, *_x) in enumerate(RAMP):                                 # the ramp paints west to east as each is named
-        k = clamp(prog(u, RAMP_AT[i], RAMP_AT[i] + 0.9))
-        draw_avas(f, cam, [n], a_fill=0.12 + 0.34 * k, a_line=0.95, lw=3, colors=cols)
-    draw_avas(f, cam, ["Santa Ynez Valley"], a_fill=0.0, a_line=0.5, lw=2)
-    fog_overlay(f, cam, t, a=0.8 * (1 - 0.7 * clamp(prog(u, 5, 9))), grow=1.0, wide=1.1)
-    for i, (n, nm, vr, note, col) in enumerate(RAMP):                    # numbered badges on the real polygons
-        a = clamp(prog(u, RAMP_AT[i], RAMP_AT[i] + 0.5)) * clamp(prog(u, 3.0, 3.6) + 0.0 if False else 1.0)
-        if a > 0 and u > 2.6:
-            bb = D[n]["bbox"]
-            x, y = cam.xy((bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2)
-            cv2.circle(f, (int(x), int(y)), 26, (10, 14, 18), -1, cv2.LINE_AA)
-            cv2.circle(f, (int(x), int(y)), 23, col, -1, cv2.LINE_AA)
-            text(f, str(i + 1), "black", 32, INK, x, y + 12, align="center", alpha=a)
-    la = clamp(prog(u, RAMP_AT[2] + 0.2, RAMP_AT[2] + 0.8))             # name label on the Los Olivos District polygon
+    draw_avas(f, cam, ["Santa Ynez Valley"], a_fill=0.06, a_line=0.5, lw=2)
+    draw_avas(f, cam, ["Sta. Rita Hills", "Los Olivos District"], a_fill=0.14, a_line=0.6, lw=2)
+    draw_avas(f, cam, ["Ballard Canyon"], a_fill=0.34, a_line=1.0, lw=4)
+    fog_overlay(f, cam, t, a=0.30, grow=1.0, wide=1.0)
+    bb = D["Ballard Canyon"]["bbox"]
+    la = clamp(prog(u, 2.8, 3.6)) * (1 - clamp(prog(u, 11.8, 12.4)))
     if la > 0:
-        bb = D["Los Olivos District"]["bbox"]
-        lx, ly = cam.xy((bb[0] + bb[2]) / 2 + 0.003, (bb[1] * 0.6 + bb[3] * 0.4) - 0.012)
-        T(f, "LOS OLIVOS", "condb", 30, WHITE, lx, ly + 48, align="center", tracking=1, alpha=la)
-        T(f, "DISTRICT", "condb", 30, WHITE, lx, ly + 80, align="center", tracking=1, alpha=la)
-    # ruler: measured, west edge of Sta. Rita Hills to east edge of Happy Canyon
-    xw = D["Sta. Rita Hills"]["bbox"][0]
-    xe = D["Happy Canyon of Santa Barbara"]["bbox"][2]
+        cx = (bb[0] + bb[2]) / 2
+        x0, y0 = cam.xy(cx, bb[3] - 0.004)
+        x1, y1 = cam.xy(cx, bb[1] + 0.004)
+        cv2.arrowedLine(f, (int(x0), int(y0)), (int(x1), int(y1)), tuple(int(c * la) for c in WHITE), 7, cv2.LINE_AA, tipLength=0.10)
+        xr, yr = cam.xy(bb[2] + 0.004, (bb[1] + bb[3]) / 2)
+        T(f, "NORTH–SOUTH", "condb", 32, WHITE, min(xr, W - 190), yr - 6, align="center", tracking=2, alpha=la)
+        T(f, "canyon", "med", 30, FOG, min(xr, W - 190), yr + 32, align="center", alpha=la)
+    lx, ly = cam.xy((bb[0] + bb[2]) / 2, bb[1])
+    T(f, "BALLARD CANYON", "condb", 36, C_BAL, 540, ly + 52, align="center", tracking=2, alpha=clamp(prog(u, 2.2, 3.0)) * (1 - clamp(prog(u, 6.4, 6.8))))
+    shade(f, top=0.70, bottom=0.62)
+    chip(f, "BALLARD CANYON", u, 12.5)
+    headline(f, ["SHELTERED", "AND WARMER"], u, 12.5, delay=0.3, size=96)
+    info_row(f, t, 47.5 + 3.4, 47.5 + 6.7, 0, "LIMESTONE AND CLAY", "the canyon's typical mix, with sandy loam", C_BAL)
+    info_row(f, t, 47.5 + 5.0, 47.5 + 6.7, 1, "WARMER", "sheltered from the cool Pacific breezes", C_BAL)
+    bottle_card(f, t, 47.5 + 6.9, 60.0, "stolpman")
+    credit(f, "WSET D3 · Decanter · Boundaries: UC Davis AVA Project (CC0)", a=0.85)
+    return f
+
+
+# ---- scene 5: the Santa Ynez Valley, Brave & Maiden
+def _syv_keys():
+    c = fit_cam(G.load()["avas"]["Santa Ynez Valley"]["bbox"], 940, 480)
+    b = _ballard_keys()[-1]
+    return [(60.0, b[1], b[2], b[3]), (62.6, c[0], c[1], c[2]), (70.0, c[0], c[1], c[2])]
+
+
+def scene5(t):
+    u = t - 60.0
+    cam = cam_at(_syv_keys(), t)
+    f, ml = base_map(cam, t)
+    D = G.load()["avas"]
+    polys = D["Santa Ynez Valley"]["polys"]
+    m = mask_of(polys, cam).astype(np.float32)[..., None] / 255.0
+    bb = D["Santa Ynez Valley"]["bbox"]
+    x_w, _ = cam.xy(bb[0], bb[1])
+    x_e, _ = cam.xy(bb[2], bb[1])
+    gx = np.clip((np.arange(W, dtype=np.float32) - x_w) / max(1.0, x_e - x_w), 0, 1)[None, :, None]
+    cool, warm = np.array((70, 150, 230), np.float32), np.array((255, 138, 64), np.float32)
+    wash = cool * (1 - gx) + warm * gx
+    k = clamp(prog(u, 2.4, 5.0))
+    f[:] = f * (1 - m * (0.14 + 0.34 * k)) + wash * m * (0.14 + 0.34 * k)
+    draw_avas(f, cam, ["Santa Ynez Valley"], a_fill=0.0, a_line=1.0, lw=4, colors={"Santa Ynez Valley": WHITE})
+    draw_avas(f, cam, ["Sta. Rita Hills", "Ballard Canyon", "Los Olivos District", "Happy Canyon of Santa Barbara"], a_fill=0.0, a_line=0.45, lw=2)
+    fog_overlay(f, cam, t, a=0.7 * (1 - clamp(prog(u, 3.0, 6.0))), grow=1.0, wide=1.1)
+    ya = cam.xy(bb[0], bb[1])[1] + 70
+    ra = clamp(prog(u, 3.2, 5.2))
+    if ra > 0 and u < 5.1:
+        cx = x_w + (x_e - x_w) * ra
+        cv2.arrowedLine(f, (int(x_w), int(ya)), (int(cx), int(ya)), GOLD, 7, cv2.LINE_AA, tipLength=0.04)
+        T(f, "COOLER", "condb", 32, (150, 200, 255), x_w + 80, ya + 48, align="center", tracking=2, alpha=ra)
+        T(f, "WARMER", "condb", 32, (255, 170, 110), x_e - 80, ya + 48, align="center", tracking=2, alpha=ra)
+        T(f, "about +1°F per mile east", "med", 32, WHITE, 540, ya + 52, align="center", alpha=clamp(prog(u, 4.6, 5.4)))
+    label(f, cam, "SANTA YNEZ VALLEY", (bb[0] + bb[2]) / 2, bb[3] + 0.03, 34, WHITE, a=clamp(prog(u, 1.6, 2.4)), tracking=2)
+    shade(f, top=0.70, bottom=0.62)
+    chip(f, "SANTA YNEZ VALLEY", u, 10.0)
+    headline(f, ["SUNNIER,", "WARMER DAYS"], u, 10.0, delay=0.3, size=96)
+    sched_note(f, t, 60.0 + 2.0, 60.0 + 5.0)
+    info_row(f, t, 60.0 + 2.6, 60.0 + 5.0, 0, "COOL COASTAL TO WARM INLAND", "one of California's most varied AVAs", C_LO)
+    bottle_card(f, t, 60.0 + 5.2, 70.0, "brave_maiden")
+    credit(f, "WSET D3 · Decanter · Boundaries: UC Davis AVA Project (CC0)", a=0.85)
+    return f
+
+
+# ---- scene 6: Happy Canyon, Star Lane, then the 27 miles
+RAMP = [("Sta. Rita Hills", "STA. RITA HILLS", C_SRH), ("Ballard Canyon", "BALLARD CANYON", C_BAL),
+        ("Los Olivos District", "LOS OLIVOS DISTRICT", C_LO), ("Happy Canyon of Santa Barbara", "HAPPY CANYON", C_HC)]
+
+
+def _hc_keys():
+    c = fit_cam(G.load()["avas"]["Happy Canyon of Santa Barbara"]["bbox"], 560, 520)
+    s = _syv_keys()[-1]
+    return [(70.0, s[1], s[2], s[3]), (72.6, c[0], c[1], c[2]), (79.0, c[0], c[1], c[2]), (81.6, -120.19, 34.535, 1900), (85.0, -120.19, 34.535, 1900)]
+
+
+def scene6(t):
+    u = t - 70.0
+    cam = cam_at(_hc_keys(), t)
+    f, ml = base_map(cam, t)
+    D = G.load()["avas"]
+    wide = clamp(prog(u, 9.2, 11.6))
+    cols = {n: c for n, _l, c in RAMP}
+    draw_avas(f, cam, ["Santa Ynez Valley"], a_fill=0.0, a_line=0.5, lw=2)
+    for i, (n, _l, c) in enumerate(RAMP):
+        hc = n.startswith("Happy")
+        draw_avas(f, cam, [n], a_fill=(0.40 if hc else 0.12 + 0.30 * wide), a_line=1.0 if hc else 0.8 * wide + 0.3, lw=4 if hc else 3, colors=cols)
+    fog_overlay(f, cam, t, a=0.45 * (1 - wide), grow=1.0, wide=1.0)
+    bb = D["Happy Canyon of Santa Barbara"]["bbox"]
+    hl = clamp(prog(u, 2.4, 3.2)) * (1 - wide) * (1 - clamp(prog(u, 4.8, 5.2)))
+    label(f, cam, "HAPPY CANYON", (bb[0] + bb[2]) / 2, bb[1], 36, C_HC, dy=52, a=hl, tracking=2)
+    xw, xe = D["Sta. Rita Hills"]["bbox"][0], bb[2]
     ax, ay = cam.xy(xw, 34.545)
     bx, by = cam.xy(xe, 34.545)
     ay = 905.0
-    rl = clamp(prog(u, 9.6, 11.4))
-    if rl > 0:
-        cx = ax + (bx - ax) * rl
+    rl = clamp(prog(u, 11.0, 13.2))
+    if rl > 0 and wide > 0.9:
         mid = (ax + bx) / 2
+        cx = ax + (bx - ax) * rl
         stroke_path(f, [(ax, ay), (min(cx, mid - 105), ay)], GOLD, 6, 1.0)
         if cx > mid + 105:
             stroke_path(f, [(mid + 105, ay), (cx, ay)], GOLD, 6, 1.0)
-        for xx, ok in ((ax, True), (bx, rl > 0.98)):
-            if ok:
-                cv2.line(f, (int(xx), int(ay - 20)), (int(xx), int(ay + 20)), GOLD, 6, cv2.LINE_AA)
-        T(f, "27 miles", "cond", 58, GOLD, mid, ay + 20, align="center", alpha=clamp(prog(u, 10.4, 11.0)), tracking=1)
-        T(f, "about +1°F per mile · about 25°F by a summer afternoon", "med", 32, WHITE, 540, ay + 72, align="center", alpha=clamp(prog(u, 11.2, 11.9)))
-    # four cards, west to east
-    for i, (n, nm, vr, note, col) in enumerate(RAMP):
-        a = out_cubic(prog(u, RAMP_AT[i] + 0.2, RAMP_AT[i] + 0.8))
-        if a <= 0:
-            continue
-        x = 50 + (i % 2) * 500
-        y = 1000 + (i // 2) * 168 + (1 - a) * 24
-        round_rect(f, x, y, x + 480, y + 154, 24, (8, 14, 20), 0.80 * a)
-        cv2.rectangle(f, (x, int(y)), (x + 10, int(y + 154)), tuple(int(c * a) for c in col), -1)
-        cv2.circle(f, (x + 52, int(y + 40)), 26, tuple(int(c * a) for c in col), -1, cv2.LINE_AA)
-        text(f, str(i + 1), "black", 32, INK, x + 52, y + 52, align="center", alpha=a)
-        text(f, nm, "condb", 36, WHITE, x + 94, y + 52, tracking=1, alpha=a)
-        text(f, vr, "med", 30, WHITE, x + 28, y + 98, alpha=a)
-        text(f, note, "med", 30, tuple(min(255, int(c * 1.05)) for c in col), x + 28, y + 136, alpha=a)
+        cv2.line(f, (int(ax), int(ay - 20)), (int(ax), int(ay + 20)), GOLD, 6, cv2.LINE_AA)
+        if rl > 0.98:
+            cv2.line(f, (int(bx), int(ay - 20)), (int(bx), int(ay + 20)), GOLD, 6, cv2.LINE_AA)
+        T(f, "27 miles", "cond", 58, GOLD, mid, ay + 20, align="center", alpha=clamp(prog(u, 11.8, 12.4)), tracking=1)
+        T(f, "about 25°F warmer by a summer afternoon", "med", 32, WHITE, 540, ay + 72, align="center", alpha=clamp(prog(u, 12.6, 13.4)))
+    if wide > 0.5:                                                      # legend west to east, in the polygon colors
+        for i, (n, nm, c) in enumerate(RAMP):
+            a = clamp(prog(u, 11.2 + 0.25 * i, 11.8 + 0.25 * i))
+            x = 70 + (i % 2) * 500
+            y = 1070 + (i // 2) * 62
+            cv2.circle(f, (x + 14, int(y - 10)), 14, tuple(int(v * a) for v in c), -1, cv2.LINE_AA)
+            text(f, f"{i + 1}  {nm}" if False else nm, "condb", 34, WHITE, x + 44, y, tracking=1, alpha=a)
     shade(f, top=0.70, bottom=0.62)
-    chip(f, "THE HEAT RAMP", u, 15.0)
-    headline(f, ["COOL COAST,", "WARM INTERIOR"], u, 15.0, delay=0.3)
-    T(f, "fog paths: schematic", "med", 30, (200, 216, 228), 540, 1366, align="center", alpha=0.0)
+    chip(f, "HAPPY CANYON", u, 15.0)
+    headline(f, ["WARM DAYS,", "COOL NIGHTS"], u, 15.0, delay=0.3, size=96)
+    sched_note(f, t, 70.0 + 0.6, 70.0 + 4.6)
+    info_row(f, t, 70.0 + 2.4, 70.0 + 5.2, 0, "HIGH ALTITUDE", "and afternoon winds cool the nights", C_HC)
+    info_row(f, t, 70.0 + 3.6, 70.0 + 5.2, 1, "HIGH DIURNAL RANGE", "warm, sunny days; cool nights", C_HC)
+    bottle_card(f, t, 70.0 + 5.4, 70.0 + 9.2, "star_lane")
     credit(f, "WSET D3 · Decanter · Jancis Robinson · UC Davis AVA Project (CC0)", a=0.85)
-    nodes(f, t)
     return f
 
 
@@ -622,7 +741,7 @@ def scene4(t):
 ACRES = [("Chardonnay", 3200), ("Pinot Noir", 2898), ("Sauvignon Blanc", 878), ("Syrah", 835), ("Cabernet Sauvignon", 499)]
 
 
-def scene5(t):
+def scene7(t):
     u = t - R0
     p = in_out_cubic(prog(u, 0.0, 7.5))
     f = ph("sbwc_pd_santa_ynez.jpg", 1.3).view(1.10 - 0.05 * p, 0.5, 0.55).copy()
@@ -738,7 +857,7 @@ def draw_captions(f, t):
 
 
 # ------------------------------------------------------------------------------------------ driver
-FUNCS = [scene0, scene1, scene2, scene3, scene4, scene5]
+FUNCS = [scene0, scene1, scene2, scene3, scene4, scene5, scene6, scene7]
 
 
 def scene_of(t):

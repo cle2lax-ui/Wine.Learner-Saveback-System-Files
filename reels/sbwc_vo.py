@@ -19,23 +19,20 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # id, caption text, spoken text (None = same), fixed start (s) or None = right after the previous line, latest end (s)
 LINES = [
     ("v0", "Santa Barbara Wine Country, explained. One range changes everything.", None, 0.25, 4.85),
-    ("a1", "Most of California's mountains run north to south, and block the sea.", None, 5.15, 9.80),
-    ("a2", "Here, the Transverse Ranges run east to west, so Pacific fog funnels straight inland.", None, 10.00, 15.80),
-    ("a3", "The sea, not the sun, sets the temperature.", None, 16.10, 19.60),
-    ("b1", "Start in the Santa Maria Valley, where fog pours in unblocked.", None, 20.30, 24.60),
-    ("b2", "On the Santa Maria Bench: rocky soils at Bien Nacido.", None, 24.85, 29.90),
-    ("b3", "Off the bench, sandy clay shale loam.", None, 30.10, 32.35),
-    ("c1", "Next, Sta. Rita Hills: first to meet the fog, between the Purisima and Santa Rosa hills.", "Next, Santa Rita Hills: first to meet the fog, between the Purisima and Santa Rosa hills.", 32.80, 38.90),
-    ("c2", "Calcium-rich soils, high-acid Pinot Noir at Sea Smoke.", None, 39.10, 44.70),
-    ("d1", "Heading east to Gainey, the Santa Ynez Valley warms about a degree a mile.", None, 45.20, 49.50),
-    ("d2", "In Ballard Canyon, it's Syrah at Stolpman.", None, 49.75, 53.10),
-    ("d3", "In Happy Canyon, warm days and cool nights ripen Cabernet at Grassini.", None, 53.30, 59.50),
-    ("e1", "Fog to Cabernet in twenty-seven miles: over seventy grape varieties.", None, 60.30, 64.60),
-    ("e2", "Follow for more wine, explained.", None, 64.80, 66.80),
+    ("a1", "Santa Barbara's climate is unusual, because here the mountains and the coast run east to west, not north to south.", None, 5.20, 12.00),
+    ("a2", "That gives the region incredible diversity in soils and temperatures, thanks to the Transverse Ranges, which funnel Pacific fog and wind inland.", None, 12.30, 22.00),
+    ("b1", "In the Santa Maria Valley, the fog pours in and lingers on the benchlands, creating perfect conditions at Bien Nacido for Pinot Noir and Chardonnay, famous for their bright, classic acidity.", None, 23.00, 34.80),
+    ("c1", "Head south to the Sta. Rita Hills, where cooler conditions, diatomaceous soils from ancient sea beds, and an east-west aspect open to the ocean make Pinot Noir, at producers like Sanford.",
+     "Head south to the Santa Rita Hills, where cooler conditions, diatomaceous soils from ancient sea beds, and an east-west aspect open to the ocean make Pinot Noir, at producers like Sanford.", 35.40, 47.40),
+    ("d1", "Over in Ballard Canyon, the soils turn to limestone and clay, and sheltered from the cool breezes, it's warmer. That's why Stolpman can make world-class Syrah.", None, 48.00, 59.50),
+    ("e1", "Further east, in the Santa Ynez Valley, warm, sunny days help Brave and Maiden make beautiful Cabernet Sauvignon.", None, 60.50, 69.50),
+    ("f1", "And finally, way out on the eastern edge, in Happy Canyon, warm days, high altitude, and cool nights let Star Lane make exquisite Bordeaux-style wines.", None, 70.50, 81.20),
+    ("f2", "From foggy Pinot to Cabernet, in just twenty-seven miles.", None, 81.40, 84.95),
+    ("g1", "Over seventy grape varieties, in one corner of California. Follow for more wine, explained.", None, 85.40, 92.30),
 ]
 GAP = 0.28
-IPA = {"Purisima": "pʊɹˈisəmə", "Bien Nacido": "biˈɛn nəsˈidoʊ", "Stolpman": "stˈoʊlpmən", "Grassini": "ɡɹəsˈini", "Gainey": "ɡˈeɪni",
-       "Transverse": "tɹænzvˈɝs", "Cabernet": "kˌæbɚnˈeɪ", "Syrah": "sɪɹˈɑ", "Chardonnay": "ʃˌɑɹdənˈeɪ", "Ynez": "ɪnˈɛz", "Rita": "ɹˈitə", "Maria": "məɹˈiə",
+IPA = {"Purisima": "pʊɹˈisəmə", "Bien Nacido": "biˈɛn nəsˈidoʊ", "Stolpman": "stˈoʊlpmən", "Sanford": "sˈænfɚd",
+       "Transverse": "tɹænzvˈɜɹs", "Cabernet": "kˌæbɚnˈeɪ", "Syrah": "sɪɹˈɑ", "Chardonnay": "ʃˌɑɹdənˈeɪ", "Ynez": "ɪnˈɛz", "Rita": "ɹˈitə", "Maria": "məɹˈiə",
        "Ballard": "bˈælɚd", "Canyon": "kˈænjən", "Santa": "sˈæntə"}
 
 
@@ -82,7 +79,7 @@ def pauses(x, sr, min_len=0.09):
     return out
 
 
-def main(outdir, voice="af_jessica:0.7+af_bella:0.3", lang="en-us"):
+def main(outdir, voice="af_heart:0.55+af_bella:0.45", lang="en-us"):
     from kokoro_onnx import Kokoro
     os.makedirs(outdir, exist_ok=True)
     k = Kokoro(f"{MODELS}/kokoro-v1.0.onnx", f"{MODELS}/voices-v1.0.bin")
@@ -92,7 +89,10 @@ def main(outdir, voice="af_jessica:0.7+af_bella:0.3", lang="en-us"):
     for lid, cap, say, at, end in LINES:
         at = prev_end + GAP if at is None else max(at, prev_end + 0.15)
         ph = phon(k, say or cap, lang)
-        for speed in (1.05, 1.08, 1.12, 1.16, 1.20, 1.25):
+        miss = sorted({ch for ch in ph if ch != " " and ch not in k.tokenizer.vocab})
+        if miss:
+            print("!!! phoneme symbols missing from the model vocabulary (would be dropped):", miss, "in", lid)
+        for speed in (0.97, 1.0, 1.03, 1.06, 1.09, 1.12, 1.16):
             s, sr = k.create(ph, voice=voice, speed=speed, lang=lang, is_phonemes=True)
             x = clean_tail(trim(np.asarray(s, np.float64), sr), sr).copy()
             f_n = int(0.006 * sr)

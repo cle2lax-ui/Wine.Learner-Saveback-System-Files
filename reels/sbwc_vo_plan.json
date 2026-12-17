@@ -2,148 +2,227 @@
  "v0": {
   "text": "Santa Barbara Wine Country, explained. One range changes everything.",
   "at": 0.25,
-  "dur": 4.16,
-  "speed": 1.05,
+  "dur": 4.54,
+  "speed": 0.97,
   "phonemes": "sˈæntə bˈɑːɹbɚɹə wˈaɪn kˈʌntɹi, ɛksplˈeɪnd. wˈʌn ɹˈeɪndʒ tʃˈeɪndʒᵻz ˈɛvɹɪθˌɪŋ.",
   "pauses": [
    [
-    2.315,
-    0.343
+    1.742,
+    0.232
+   ],
+   [
+    2.735,
+    0.491
    ]
   ]
  },
  "a1": {
-  "text": "Most of California's mountains run north to south, and block the sea.",
-  "at": 5.15,
-  "dur": 3.61,
-  "speed": 1.05,
-  "phonemes": "mˈoʊst əv kˌælɪfˈɔːɹniəz mˈaʊntɪnz ɹˈʌn nˈɔːɹθ tə sˈaʊθ, ænd blˈɑːk ðə sˈiː.",
+  "text": "Santa Barbara's climate is unusual, because here the mountains and the coast run east to west, not north to south.",
+  "at": 5.2,
+  "dur": 6.74,
+  "speed": 1.0,
+  "phonemes": "sˈæntə bˈɑːɹbɚɹəz klˈaɪmət ɪz ʌnjˈuːʒuːəl, bɪkˈʌz hˈɪɹ ðə mˈaʊntɪnz ænd ðə kˈoʊst ɹˈʌn ˈiːst tə wˈɛst, nˌɑːt nˈɔːɹθ tə sˈaʊθ.",
   "pauses": [
    [
-    2.58,
-    0.091
+    2.322,
+    0.428
+   ],
+   [
+    5.722,
+    0.357
+   ],
+   [
+    6.429,
+    0.09
    ]
   ]
  },
  "a2": {
-  "text": "Here, the Transverse Ranges run east to west, so Pacific fog funnels straight inland.",
-  "at": 10.0,
-  "dur": 4.63,
-  "speed": 1.05,
-  "phonemes": "hˈɪɹ, ðə tɹænzvˈɝs ɹˈeɪndʒᵻz ɹˈʌn ˈiːst tə wˈɛst, sˌoʊ pɐsˈɪfɪk fˈɑːɡ fˈʌnəlz stɹˈeɪt ˈɪnlənd.",
+  "text": "That gives the region incredible diversity in soils and temperatures, thanks to the Transverse Ranges, which funnel Pacific fog and wind inland.",
+  "at": 12.3,
+  "dur": 9.31,
+  "speed": 0.97,
+  "phonemes": "ðæt ɡˈɪvz ðə ɹˈiːdʒən ɪŋkɹˈɛdɪbəl daɪvˈɜːsᵻɾi ɪn sˈɔɪlz ænd tˈɛmpɹɪtʃɚz, θˈæŋks tə ðə tɹænzvˈɜɹs ɹˈeɪndʒᵻz, wˌɪtʃ fˈʌnəl pɐsˈɪfɪk fˈɑːɡ ænd wˈɪnd ˈɪnlənd.",
   "pauses": [
    [
-    2.409,
-    0.241
+    4.274,
+    0.55
+   ],
+   [
+    6.462,
+    0.407
    ]
   ]
- },
- "a3": {
-  "text": "The sea, not the sun, sets the temperature.",
-  "at": 16.1,
-  "dur": 2.03,
-  "speed": 1.05,
-  "phonemes": "ðə sˈiː, nˌɑːt ðə sˈʌn, sˈɛts ðə tˈɛmpɹɪtʃɚ.",
-  "pauses": []
  },
  "b1": {
-  "text": "Start in the Santa Maria Valley, where fog pours in unblocked.",
-  "at": 20.3,
-  "dur": 3.1,
-  "speed": 1.05,
-  "phonemes": "stˈɑːɹt ɪnðə sˈæntə  məɹˈiə vˈæli, wˌɛɹ fˈɑːɡ pˈɔːɹz ɪn ʌnblˈɑːkt.",
-  "pauses": []
- },
- "b2": {
-  "text": "On the Santa Maria Bench: rocky soils at Bien Nacido.",
-  "at": 24.85,
-  "dur": 3.19,
-  "speed": 1.05,
-  "phonemes": "ɔnðə sˈæntə  məɹˈiə bˈɛntʃ: ɹˈɑːki sˈɔɪlz æt biˈɛn nəsˈidoʊ.",
+  "text": "In the Santa Maria Valley, the fog pours in and lingers on the benchlands, creating perfect conditions at Bien Nacido for Pinot Noir and Chardonnay, famous for their bright, classic acidity.",
+  "at": 23.0,
+  "dur": 11.57,
+  "speed": 1.03,
+  "phonemes": "ɪnðə sˈæntə  məɹˈiə vˈæli, ðə fˈɑːɡ pˈɔːɹz ɪn ænd lˈɪŋɡɚz ɔnðə bˈɛntʃləndz, kɹiːˈeɪɾɪŋ pˈɜːfɛkt kəndˈɪʃənz æt biˈɛn nəsˈidoʊ fɔːɹ pˈiːnoʊ nwˈɑːɹ ænd ʃˌɑɹdənˈeɪ, fˈeɪməs fɔːɹ ðɛɹ bɹˈaɪt, klˈæsɪk æsˈɪdᵻɾi.",
   "pauses": [
    [
-    1.45,
-    0.187
+    1.547,
+    0.373
+   ],
+   [
+    2.266,
+    0.142
+   ],
+   [
+    4.525,
+    0.424
+   ],
+   [
+    9.194,
+    0.587
+   ],
+   [
+    10.664,
+    0.237
    ]
   ]
- },
- "b3": {
-  "text": "Off the bench, sandy clay shale loam.",
-  "at": 30.1,
-  "dur": 2.06,
-  "speed": 1.05,
-  "phonemes": "ˈɔf ðə bˈɛntʃ, sˈændi klˈeɪ ʃˈeɪl lˈoʊm.",
-  "pauses": []
  },
  "c1": {
-  "text": "Next, Sta. Rita Hills: first to meet the fog, between the Purisima and Santa Rosa hills.",
-  "at": 32.8,
-  "dur": 4.81,
-  "speed": 1.05,
-  "phonemes": "nˈɛkst, sˈæntə  ɹˈitə hˈɪlz: fˈɜːst tə mˈiːt ðə fˈɑːɡ, bᵻtwˈiːn ðə pʊɹˈisəmə ænd sˈæntə ɹˈoʊsə hˈɪlz.",
+  "text": "Head south to the Sta. Rita Hills, where cooler conditions, diatomaceous soils from ancient sea beds, and an east-west aspect open to the ocean make Pinot Noir, at producers like Sanford.",
+  "at": 35.4,
+  "dur": 11.96,
+  "speed": 1.03,
+  "phonemes": "hˈɛd sˈaʊθ tə ðə sˈæntə  ɹˈitə hˈɪlz, wˌɛɹ kˈuːlɚ kəndˈɪʃənz, dˌaɪəɾəmˈeɪʃəs sˈɔɪlz fɹʌm ˈeɪntʃənt sˈiː bˈɛdz, ænd ɐn ˈiːstwˈɛst ˈæspɛkt ˈoʊpən tə ðɪ ˈoʊʃən mˌeɪk pˈiːnoʊ nwˈɑːɹ, æt pɹədˈuːsɚz lˈaɪk sˈænfɚd.",
   "pauses": [
    [
-    1.573,
-    0.354
+    2.04,
+    0.38
+   ],
+   [
+    3.623,
+    0.288
+   ],
+   [
+    6.666,
+    0.393
+   ],
+   [
+    9.522,
+    0.134
+   ],
+   [
+    10.57,
+    0.455
    ]
   ]
- },
- "c2": {
-  "text": "Calcium-rich soils, high-acid Pinot Noir at Sea Smoke.",
-  "at": 39.1,
-  "dur": 2.97,
-  "speed": 1.05,
-  "phonemes": "kˈælsiəmɹˈɪtʃ sˈɔɪlz, hˈaɪˈæsɪd pˈiːnoʊ nwˈɑːɹ æt sˈiː smˈoʊk.",
-  "pauses": []
  },
  "d1": {
-  "text": "Heading east to Gainey, the Santa Ynez Valley warms about a degree a mile.",
-  "at": 45.2,
-  "dur": 3.79,
-  "speed": 1.05,
-  "phonemes": "hˈɛdɪŋ ˈiːst tuː ɡˈeɪni, ðə sˈæntə  ɪnˈɛz vˈæli wˈɔːɹmz ɐbˌaʊt ɐ dᵻɡɹˈiː ɐ mˈaɪl.",
+  "text": "Over in Ballard Canyon, the soils turn to limestone and clay, and sheltered from the cool breezes, it's warmer. That's why Stolpman can make world-class Syrah.",
+  "at": 48.0,
+  "dur": 10.03,
+  "speed": 0.97,
+  "phonemes": "ˌoʊvɚɹ ˈɪn bˈælɚd  kˈænjən, ðə sˈɔɪlz tˈɜːn tə lˈaɪmstoʊn ænd klˈeɪ, ænd ʃˈɛltɚd fɹʌmðə kˈuːl bɹˈiːzᵻz, ɪts wˈɔːɹmɚ. ðæts wˈaɪ stˈoʊlpmən kæn mˌeɪk wˈɜːldklˈæs sɪɹˈɑ.",
   "pauses": [
    [
-    1.183,
-    0.161
+    1.516,
+    0.315
+   ],
+   [
+    4.083,
+    0.384
+   ],
+   [
+    6.23,
+    0.14
+   ],
+   [
+    7.252,
+    0.707
    ]
   ]
- },
- "d2": {
-  "text": "In Ballard Canyon, it's Syrah at Stolpman.",
-  "at": 49.75,
-  "dur": 2.15,
-  "speed": 1.05,
-  "phonemes": "ˈɪn bˈælɚd  kˈænjən, ɪts sɪɹˈɑ æt stˈoʊlpmən.",
-  "pauses": []
- },
- "d3": {
-  "text": "In Happy Canyon, warm days and cool nights ripen Cabernet at Grassini.",
-  "at": 53.3,
-  "dur": 3.62,
-  "speed": 1.05,
-  "phonemes": "ɪn hˈæpi kˈænjən, wˈɔːɹm dˈeɪz ænd kˈuːl nˈaɪts ɹˈaɪpən kˌæbɚnˈeɪ æt ɡɹəsˈini.",
-  "pauses": []
  },
  "e1": {
-  "text": "Fog to Cabernet in twenty-seven miles: over seventy grape varieties.",
-  "at": 60.3,
-  "dur": 3.83,
-  "speed": 1.05,
-  "phonemes": "fˈɑːɡ tuː kˌæbɚnˈeɪ ɪn twˈɛntisˈɛvən mˈaɪlz: ˌoʊvɚ sˈɛvənti ɡɹˈeɪp vɚɹˈaɪəɾiz.",
+  "text": "Further east, in the Santa Ynez Valley, warm, sunny days help Brave and Maiden make beautiful Cabernet Sauvignon.",
+  "at": 60.5,
+  "dur": 7.01,
+  "speed": 0.97,
+  "phonemes": "fˈɜːðɚɹ ˈiːst, ɪnðə sˈæntə  ɪnˈɛz vˈæli, wˈɔːɹm, sˈʌni dˈeɪz hˈɛlp bɹˈeɪv ænd mˈeɪdən mˌeɪk bjˈuːɾifəl kˌæbɚnˈeɪ sˈoʊvinjˌɑːn.",
   "pauses": [
    [
-    2.267,
-    0.255
+    0.94,
+    0.286
+   ],
+   [
+    2.544,
+    0.371
+   ],
+   [
+    3.294,
+    0.221
+   ],
+   [
+    4.301,
+    0.157
+   ],
+   [
+    5.556,
+    0.098
    ]
   ]
  },
- "e2": {
-  "text": "Follow for more wine, explained.",
-  "at": 64.8,
-  "dur": 1.76,
-  "speed": 1.05,
-  "phonemes": "fˈɑːloʊ fɔːɹ mˈɔːɹ wˈaɪn, ɛksplˈeɪnd.",
-  "pauses": []
+ "f1": {
+  "text": "And finally, way out on the eastern edge, in Happy Canyon, warm days, high altitude, and cool nights let Star Lane make exquisite Bordeaux-style wines.",
+  "at": 70.5,
+  "dur": 10.13,
+  "speed": 0.97,
+  "phonemes": "ænd fˈaɪnəli, wˈeɪ ˈaʊt ɔnðɪ ˈiːstɚn ˈɛdʒ, ɪn hˈæpi kˈænjən, wˈɔːɹm dˈeɪz, hˈaɪ ˈæltɪtˌuːd, ænd kˈuːl nˈaɪts lˈɛt stˈɑːɹ lˈeɪn mˌeɪk ɛkskwˈɪsɪt bˈɔːɹdoʊstˈaɪl wˈaɪnz.",
+  "pauses": [
+   [
+    2.501,
+    0.405
+   ],
+   [
+    3.801,
+    0.289
+   ],
+   [
+    4.918,
+    0.318
+   ],
+   [
+    6.123,
+    0.207
+   ]
+  ]
+ },
+ "f2": {
+  "text": "From foggy Pinot to Cabernet, in just twenty-seven miles.",
+  "at": 81.4,
+  "dur": 3.45,
+  "speed": 0.97,
+  "phonemes": "fɹʌm fˈɑːɡi pˈiːnoʊ tuː kˌæbɚnˈeɪ, ɪn dʒˈʌst twˈɛntisˈɛvən mˈaɪlz.",
+  "pauses": [
+   [
+    1.842,
+    0.335
+   ]
+  ]
+ },
+ "g1": {
+  "text": "Over seventy grape varieties, in one corner of California. Follow for more wine, explained.",
+  "at": 85.4,
+  "dur": 6.0,
+  "speed": 0.97,
+  "phonemes": "ˌoʊvɚ sˈɛvənti ɡɹˈeɪp vɚɹˈaɪəɾiz, ɪn wˈʌn kˈɔːɹnɚɹ ʌv kˌælɪfˈɔːɹniə. fˈɑːloʊ fɔːɹ mˈɔːɹ wˈaɪn, ɛksplˈeɪnd.",
+  "pauses": [
+   [
+    1.725,
+    0.106
+   ],
+   [
+    3.647,
+    0.607
+   ],
+   [
+    5.279,
+    0.14
+   ]
+  ]
  }
 }
