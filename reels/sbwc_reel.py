@@ -194,22 +194,78 @@ def tex(scale, seed, oct=4):
     return _noise[(scale, seed)]
 
 
+_CA = []
+_CLIP = (-121.9116, -117.4, 32.9, 36.4)
+
+
+def _coast_runs(ring, cam):
+    """Pixel runs of a land ring with the data window's straight clip edges left out (they are not coast)."""
+    a, b = ring, np.roll(ring, -1, axis=0)
+    on = (((np.abs(a[:, 0] - b[:, 0]) < 1e-6) & ((np.abs(a[:, 0] - _CLIP[0]) < 1e-3) | (np.abs(a[:, 0] - _CLIP[1]) < 1e-3))) |
+          ((np.abs(a[:, 1] - b[:, 1]) < 1e-6) & ((np.abs(a[:, 1] - _CLIP[2]) < 1e-3) | (np.abs(a[:, 1] - _CLIP[3]) < 1e-3))))
+    if not on.any():
+        return [_px(ring, cam)]
+    idx = np.where(~on)[0]
+    runs, start = [], None
+    keep = ~on
+    i, n = 0, len(ring)
+    out = []
+    cur = []
+    for i in range(n):
+        if keep[i]:
+            cur.append(i)
+        else:
+            if cur:
+                cur.append(i)
+                out.append(cur)
+                cur = []
+    if cur:
+        out.append(cur + [(cur[-1] + 1) % n])
+    return [_px(ring[np.array(c) % n], cam) for c in out if len(c) > 1]
+
+
+def california():
+    """Whole-state outline (data/geo/california.geojson) for the opening wide shot; the detailed Natural Earth coast takes over as the camera closes in."""
+    if not _CA:
+        import json
+        d = json.load(open(os.path.join(G.HERE, "..", "data", "geo", "california.geojson")))
+        g = d["features"][0]["geometry"]
+        polys = g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]]
+        _CA.extend([[np.array(r, np.float64) for r in poly] for poly in polys])
+    return _CA
+
+
 def base_map(cam, t):
-    """Ocean + land with coast glow. Returns the float frame and the land mask (float 0..1)."""
+    """Ocean + land with coast glow. Returns the float frame and the land mask (float 0.. 1)."""
     D = G.load()
     yy = np.linspace(0, 1, H, dtype=np.float32)[:, None, None]
     f = (np.array(OCEAN, np.float32) * (1 - yy) + np.array(OCEAN_DEEP, np.float32) * yy) * np.ones((H, W, 1), np.float32)
     f *= 0.94 + 0.12 * tex(260, 3)[..., None]
     ml = mask_of(D["land"], cam).astype(np.float32)[..., None] / 255.0
+    wca = 1.0 if cam.ppd < 1500 else 0.0
+    rect = None
+    if wca > 0:                                                  # outside the detailed-coast window the whole-state outline supplies the land
+        rect = np.zeros((H, W), np.float32)
+        (xa, ya), (xb, yb) = cam.xy(_CLIP[0], _CLIP[3]), cam.xy(_CLIP[1], _CLIP[2])
+        rect[max(0, int(ya) + 3):max(0, min(H, int(yb) - 3)), max(0, int(xa) + 3):max(0, min(W, int(xb) - 3))] = 1.0
+        ml = np.maximum(ml, mask_of(california(), cam).astype(np.float32)[..., None] / 255.0 * (1 - rect[..., None]))
     land = np.array(LAND, np.float32) * (0.90 + 0.22 * tex(90, 5)[..., None] + 0.10 * tex(26, 8)[..., None] - 0.1)
     f = f * (1 - ml) + land * ml
     edge = np.zeros((H, W), np.uint8)
     for rings in D["land"]:
         if _vis(rings[0], cam):
-            cv2.polylines(edge, [_px(rings[0], cam)], True, 255, 2, cv2.LINE_AA, 4)
+            for run in _coast_runs(rings[0], cam):
+                cv2.polylines(edge, [run], False, 255, 2, cv2.LINE_AA, 4)
     e = edge.astype(np.float32) / 255.0
     g = cv2.GaussianBlur(e, (0, 0), 7)
     f += (g[..., None] * 0.5 + e[..., None] * 0.6) * np.array(LAND_EDGE, np.float32) * 0.8
+    if wca > 0:
+        e2 = np.zeros((H, W), np.uint8)
+        for rings in california():
+            if _vis(rings[0], cam):
+                cv2.polylines(e2, [_px(rings[0], cam)], True, 255, 2, cv2.LINE_AA, 4)
+        e2 = e2.astype(np.float32) / 255.0 * (1 - rect)
+        f += (cv2.GaussianBlur(e2, (0, 0), 6)[..., None] * 0.5 + e2[..., None] * 0.6) * np.array(LAND_EDGE, np.float32) * 0.8
     return f, ml
 
 
@@ -532,7 +588,7 @@ def mountains(f, cam, lon0, lon1, lat, t, t0, t1, n=13, seed=5):
 
 
 # ---- scene 1: the climate, the Transverse Ranges and the fog funnel
-S1_KEYS = [(5.0, -120.9, 34.62, 340), (11.0, -120.9, 34.62, 340), (15.0, -120.45, 34.76, 980), (22.5, -120.35, 34.74, 1250)]
+S1_KEYS = [(5.0, -119.3, 37.6, 78), (6.9, -119.3, 37.6, 78), (9.4, -120.9, 34.62, 340), (12.2, -120.9, 34.62, 340), (15.0, -120.45, 34.76, 980), (22.5, -120.35, 34.74, 1250)]
 
 
 def scene1(t):
@@ -546,14 +602,14 @@ def scene1(t):
         fog_overlay(f, cam, t, a=clamp(prog(t, 12.0, 13.2)), grow=g)
     x0, y0 = cam.xy(-120.62, 35.75)
     x1, y1 = cam.xy(-120.62, 35.15)
-    anim_arrow(f, (x0, y0), (x1, y1), GOLD, t, 5.3, 11.0)
-    wl = clamp(prog(t, 6.0, 6.8)) * (1 - clamp(prog(t, 11.0, 12.0)))
+    anim_arrow(f, (x0, y0), (x1, y1), GOLD, t, 9.0, 11.8)
+    wl = clamp(prog(t, 9.6, 10.4)) * (1 - clamp(prog(t, 11.8, 12.6)))
     if wl > 0:
         T(f, "COAST RANGES", "condb", 34, GOLD, x0 + 34, y0 + 70, tracking=3, alpha=wl)
         T(f, "run north to south", "med", 30, WHITE, x0 + 34, y0 + 112, alpha=wl)
     a0, b0 = cam.xy(-120.42, 34.55)
     a1, b1 = cam.xy(-119.55, 34.55)
-    anim_arrow(f, (a0, b0), (a1, b1), C_SRH, t, 6.6, 11.0)
+    anim_arrow(f, (a0, b0), (a1, b1), C_SRH, t, 9.8, 11.8)
     if wl > 0:
         T(f, "TRANSVERSE RANGES", "condb", 34, C_SRH, (a0 + a1) / 2, b0 - 80, align="center", tracking=3, alpha=wl)
         T(f, "run east to west", "med", 30, WHITE, (a0 + a1) / 2, b0 - 38, align="center", alpha=wl)
@@ -562,7 +618,30 @@ def scene1(t):
     if ml_a > 0:
         xm, ym = cam.xy(-120.32, 34.50)
         T(f, "TRANSVERSE RANGES", "cond", 44, WHITE, xm, ym - 215, align="center", tracking=3, alpha=ml_a)
-    label(f, cam, "PACIFIC OCEAN", -121.15 if t < 12 else -120.95, 34.40 if t < 12 else 34.45, 36, (150, 190, 220), tracking=6, a=clamp(prog(t, 5.5, 6.5)) * 0.9, fname="med")
+    wide = 1 - clamp(prog(t, 6.9, 8.6))
+    if wide > 0:
+        D = G.load()
+        ec = np.zeros((H, W), np.uint8)
+        for rings in D["county"]:
+            if _vis(rings[0], cam):
+                cv2.polylines(ec, [_px(rings[0], cam)], True, 255, 3, cv2.LINE_AA, 4)
+        ec = ec.astype(np.float32)[..., None] / 255.0 * wide
+        f[:] = f * (1 - ec) + np.array(GOLD, np.float32) * ec
+        mx, my_ = cam.xy(-120.2, 34.65)
+        pr = (t * 0.9) % 1.0
+        for k in range(2):
+            q = (pr + k * 0.5) % 1.0
+            ov = f.copy()
+            cv2.circle(ov, (int(mx), int(my_)), int(10 + 46 * q), GOLD, 4, cv2.LINE_AA)
+            f[:] = f * (1 - (1 - q) * wide) + ov * ((1 - q) * wide)
+        ov = f.copy()
+        cv2.circle(ov, (int(mx), int(my_)), 10, GOLD, -1, cv2.LINE_AA)
+        f[:] = f * (1 - wide) + ov * wide
+        T(f, "SANTA BARBARA", "cond", 44, WHITE, mx + 60, my_ - 6, align="left", tracking=2, alpha=wide * clamp(prog(t, 5.6, 6.4)))
+        T(f, "WINE COUNTRY", "cond", 44, WHITE, mx + 60, my_ + 40, align="left", tracking=2, alpha=wide * clamp(prog(t, 5.8, 6.6)))
+        cx_, cy_ = cam.xy(-120.4, 39.2)
+        T(f, "CALIFORNIA", "cond", 64, WHITE, cx_, cy_, align="center", tracking=6, alpha=wide * clamp(prog(t, 5.1, 5.8)) * 0.9)
+    label(f, cam, "PACIFIC OCEAN", -121.15 if t < 12 else -120.95, 34.40 if t < 12 else 34.45, 36, (150, 190, 220), tracking=6, a=clamp(prog(t, 8.6, 9.6)) * 0.9, fname="med")
     tl = clamp(prog(t, 15.0, 16.0))
     if tl > 0:
         label(f, cam, "SANTA MARIA VALLEY", -120.28, 34.985, 40, WHITE, a=tl, tracking=2)
