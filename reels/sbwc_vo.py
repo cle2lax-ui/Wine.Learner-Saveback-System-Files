@@ -19,21 +19,21 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # id, caption text, spoken text (None = same), fixed start (s) or None = right after the previous line, latest end (s)
 LINES = [
     ("v0", "Santa Barbara Wine Country, explained. One range changes everything.", None, 0.25, 4.85),
-    ("a1", "Santa Barbara's climate is unusual, because here the mountains and the coast run east to west, not north to south.", None, 5.20, 12.00),
-    ("a2", "That gives the region incredible diversity in soils and temperatures, thanks to the Transverse Ranges, which funnel Pacific fog and wind inland.", None, 12.30, 22.00),
-    ("b1", "In the Santa Maria Valley, the fog pours in and lingers on the benchlands, creating perfect conditions at Bien Nacido for Pinot Noir and Chardonnay, famous for their bright, classic acidity.", None, 23.00, 34.80),
-    ("c1", "Head south to the Sta. Rita Hills, where cooler conditions, diatomaceous soils from ancient sea beds, and an east-west aspect open to the ocean make Pinot Noir, at producers like Sanford.",
-     "Head south to the Santa Rita Hills, where cooler conditions, diatomaceous soils from ancient sea beds, and an east-west aspect open to the ocean make Pinot Noir, at producers like Sanford.", 35.40, 47.40),
-    ("d1", "Over in Ballard Canyon, the soils turn to limestone and clay, and sheltered from the cool breezes, it's warmer. That's why Stolpman can make world-class Syrah.", None, 48.00, 59.50),
+    ("a1", "Santa Barbara's climate is unusual. Here, the mountains and the coast run east to west, not north to south.", None, 5.20, 12.00),
+    ("a2", "That gives the region incredible diversity in soils and temperatures. It's all thanks to the Transverse Ranges, which funnel Pacific fog and wind inland.", None, 12.30, 22.00),
+    ("b1", "In the Santa Maria Valley, the fog pours in and lingers on the benchlands. That creates perfect conditions at Bien Nacido for Pinot Noir and Chardonnay, famous for their bright, classic acidity.", None, 23.00, 34.80),
+    ("c1", "Head south to the Sta. Rita Hills, where it's cooler, with diatomaceous soils from ancient sea beds, and an east-west aspect open to the ocean. Great for Pinot Noir, at producers like Sanford.",
+     "Head south to the Santa Rita Hills, where it's cooler, with diatomaceous soils from ancient sea beds, and an east-west aspect open to the ocean. Great for Pinot Noir, at producers like Sanford.", 35.40, 47.40),
+    ("d1", "Over in Ballard Canyon, the soils are limestone and clay, and it's sheltered from the cool breezes, so it's warmer. That's why Stolpman can make world-class Syrah.", None, 48.00, 59.50),
     ("e1", "Further east, in the Santa Ynez Valley, warm, sunny days help Brave and Maiden make beautiful Cabernet Sauvignon.", None, 60.50, 69.50),
-    ("f1", "And finally, way out on the eastern edge, in Happy Canyon, warm days, high altitude, and cool nights let Star Lane make exquisite Bordeaux-style wines.", None, 70.50, 81.20),
+    ("f1", "And finally, way out on the eastern edge, in Happy Canyon, warm days, high altitude, and cool nights. That's how Star Lane makes exquisite Bordeaux-style wines.", None, 70.50, 81.20),
     ("f2", "From foggy Pinot to Cabernet, in just twenty-seven miles.", None, 81.40, 84.95),
     ("g1", "Over seventy grape varieties, in one corner of California. Follow for more wine, explained.", None, 85.40, 92.30),
 ]
 GAP = 0.28
 IPA = {"Purisima": "pʊɹˈisəmə", "Bien Nacido": "biˈɛn nəsˈidoʊ", "Stolpman": "stˈoʊlpmən", "Sanford": "sˈænfɚd",
        "Transverse": "tɹænzvˈɜɹs", "Cabernet": "kˌæbɚnˈeɪ", "Syrah": "sɪɹˈɑ", "Chardonnay": "ʃˌɑɹdənˈeɪ", "Ynez": "ɪnˈɛz", "Rita": "ɹˈitə", "Maria": "məɹˈiə",
-       "Ballard": "bˈælɚd", "Canyon": "kˈænjən", "Santa": "sˈæntə"}
+       "Ballard": "bˈælɚd", "Canyon": "kˈænjən", "Santa": "sˈæntə", "beautiful": "bjˈuːɾəfəl".replace("ɾ","t")}
 
 
 def phon(k, text, lang):

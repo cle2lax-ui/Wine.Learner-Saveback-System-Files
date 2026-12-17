@@ -39,7 +39,7 @@ OCEAN, OCEAN_DEEP = (14, 44, 70), (8, 28, 48)
 LAND, LAND_EDGE = (66, 74, 58), (176, 204, 196)
 FOG = (236, 244, 250)
 C_SM, C_SRH, C_BAL, C_LO, C_HC = (96, 206, 226), (84, 166, 255), (92, 214, 168), (236, 204, 96), (255, 138, 64)
-CHIP_Y, HEAD_Y0, NODE_Y, CREDIT_Y = 205, 318, 1598, 1558
+CHIP_Y, HEAD_Y0, NODE_Y, CREDIT_Y = 205, 318, 1598, 1886
 LIT_AT = [5.0, 20.0, 32.5, 45.0]
 FILL_DONE = [20.0, 32.5, 45.0]
 NODE_LABELS = ["FOG", "BENCH", "SOILS", "HEAT"]
@@ -101,7 +101,7 @@ def headline(dst, lines, u, D, y0=HEAD_Y0, size=96, delay=0.12, colors=(GOLD, WH
 
 
 def credit(dst, txt, a=1.0, y=CREDIT_Y):
-    text(dst, txt, "med", 30, (214, 226, 236), 540, y, align="center", alpha=0.92 * a, glow=(7, (0, 0, 0), 0.8))
+    text(dst, txt, "med", 20, (214, 226, 236), 540, y, align="center", alpha=0.85 * a, glow=(5, (0, 0, 0), 0.8))
 
 
 def nodes(dst, t):
@@ -314,8 +314,26 @@ def fog_overlay(f, cam, t, a=1.0, grow=1.0, wide=1.0):
 
 
 # ------------------------------------------------------------------------------------------ scenes
+MONT = [("sbwc_px_sunset_vineyard.jpg", 0.42, 0.55), ("sbwc_cm_hills_vineyard.jpg", 0.50, 0.50), ("sbwc_us_santa_maria_vines.jpg", 0.50, 0.50),
+        ("sbwc_cm_syv_ridge.jpg", 0.50, 0.40), ("sbwc_pd_santa_ynez.jpg", 0.50, 0.50)]
+MONT_STEP, MONT_X = 1.0, 0.45
+
+
+def _mont_view(i, t):
+    nm, fx, fy = MONT[i % len(MONT)]
+    k = clamp((t - i * MONT_STEP) / (MONT_STEP + MONT_X))
+    return ph(nm, 1.3).view(1.10 - 0.04 * (t / 5.0) if i == 0 else 1.0 + 0.07 * (1 - k), fx, fy).copy()
+
+
 def hook_photo(t):
-    return ph("sbwc_px_sunset_vineyard.jpg", 1.3).view(1.10 - 0.04 * clamp(t / 5.0), 0.42, 0.55).copy()
+    i = min(int(t / MONT_STEP), len(MONT) - 1)
+    f = _mont_view(i, t)
+    if i + 1 < len(MONT):
+        q = clamp((t - ((i + 1) * MONT_STEP - MONT_X)) / MONT_X)
+        if q > 0:
+            q = in_out_cubic(q)
+            f = f * (1 - q) + _mont_view(i + 1, t) * q
+    return f
 
 
 def hook_layers(f, t):
@@ -331,7 +349,7 @@ def hook_layers(f, t):
 def scene0(t):
     f = hook_photo(t)
     hook_layers(f, t)
-    credit(f, "Photo: Tim Mossholder / Pexels", y=CREDIT_Y)
+    credit(f, "Photos: Tim Mossholder (Pexels, Unsplash) · burlap, Z3lvs, Jester7777 (Wikimedia Commons)", y=CREDIT_Y)
     nodes(f, t)
     return f
 
@@ -393,14 +411,14 @@ def bottle_img(fname, hh):
             _bott[(fname, hh)] = None
         else:
             im = Image.open(p).convert("RGBA")
-            s = min(hh / im.height, 230 / im.width)
+            s = min(hh / im.height, 250 / im.width)
             im = im.resize((max(1, int(im.width * s)), max(1, int(im.height * s))), Image.LANCZOS)
             a = np.asarray(im).astype(np.float32)
             _bott[(fname, hh)] = a
     return _bott[(fname, hh)]
 
 
-def bottle_card(f, t, t0, t1, key, y=1000, h=330):
+def bottle_card(f, t, t0, t1, key, y=940, h=400):
     fname, name, wine, app, col = BOTTLES[key]
     a_in = out_cubic(prog(t, t0, t0 + 0.55))
     a_out = clamp(prog(t, t1 - 0.35, t1))
@@ -413,6 +431,13 @@ def bottle_card(f, t, t0, t1, key, y=1000, h=330):
     img = bottle_img(fname, h - 36)
     x = 96
     if img is not None:
+        gx, gy = 96 + img.shape[1] // 2, y0 + h // 2
+        gl = np.zeros((h, 400), np.float32)
+        cv2.circle(gl, (96 + img.shape[1] // 2 - 60, h // 2), 120, 1.0, -1)
+        gl = cv2.GaussianBlur(gl, (0, 0), 46)[:, :400]
+        reg = f[y0:y0 + h, 60:460]
+        reg += (np.array((230, 220, 200), np.float32) - reg) * (gl[..., None] * 0.30 * al)
+    if img is not None:
         ih, iw = img.shape[:2]
         by = y0 + (h - ih) // 2
         rgb, aa = img[..., :3], img[..., 3:4] / 255.0 * al
@@ -420,11 +445,11 @@ def bottle_card(f, t, t0, t1, key, y=1000, h=330):
         x = 96 + iw + 44
     wmax = 1000 - x
     s1 = fit(name, "cond", 66, wmax, 1)
-    T(f, name, "cond", s1, GOLD, x, y0 + 100, tracking=1, alpha=al)
+    T(f, name, "cond", s1, GOLD, x, y0 + 140, tracking=1, alpha=al)
     s2 = fit(wine, "med", 36, wmax)
-    T(f, wine, "med", s2, WHITE, x, y0 + 160, alpha=al)
+    T(f, wine, "med", s2, WHITE, x, y0 + 204, alpha=al)
     s3 = fit(app, "condb", 32, wmax, 1)
-    T(f, app, "condb", s3, tuple(min(255, int(c * 1.1)) for c in col), x, y0 + 214, tracking=1, alpha=al)
+    T(f, app, "condb", s3, tuple(min(255, int(c * 1.1)) for c in col), x, y0 + 262, tracking=1, alpha=al)
 
 
 def info_row(f, t, t0, t1, i, title, sub, col, y=1070):

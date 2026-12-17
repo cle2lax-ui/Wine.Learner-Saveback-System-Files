@@ -12,13 +12,15 @@ Santa Barbara is one of the few places in California where the mountains and the
 
 #SantaBarbaraWine #SantaRitaHills #WSETDiploma #WineEducation #TransverseRanges
 
-Photos: Tim Mossholder (Pexels, Unsplash), Mason Field (Unsplash), Sanford & Benedict bottle supplied by The Field Guide. Boundaries: UC Davis AVA Project (CC0). Coastline: Natural Earth. Acreage: Santa Barbara County Vintners (sbcountywines.com).
+Photos: Tim Mossholder (Pexels, Unsplash), Mason Field (Unsplash), burlap (CC BY-SA 2.0), Z3lvs (CC0), Jester7777 (public domain), via Wikimedia Commons. Bottle photos supplied by The Field Guide. Boundaries: UC Davis AVA Project (CC0). Coastline: Natural Earth. Acreage: Santa Barbara County Vintners (sbcountywines.com).
 
 ## Notes and verification block (not for posting)
 - Steve's "fog stops at the benchlands" is not supported by sources (Byron, Beckon, Twomey, Wine Spectator say it lingers/extends); script says "lingers on the benchlands".
 - "Intense sun" softened to "warm, sunny days" (D3: warm, sunny days, low diurnal range).
 - Choices: Bien Nacido = Pinot Noir + Chardonnay (bright, classic acidity: Noozhawk, Wine Spectator); SRH aspect = east-west, open to the ocean (D3, Skurnik); Ballard soils = limestone and clay (Decanter, winewithseth); Brave & Maiden = Cabernet Sauvignon (SB Magazine); Star Lane reasons = altitude and diurnal shift (D3, Tock, VinePair).
-- Bottle photos: only Sanford is real. Bien Nacido, Stolpman, Brave & Maiden, Star Lane show typographic cards until bottle files are supplied as photos/sbwc_bottle_{bien_nacido,stolpman,brave_maiden,star_lane}.png (transparent PNG); re-render those scenes.
+- Bottle photos: all five are Steve-supplied, cut out from white backgrounds (Stolpman edge rebuilt where the label met the background); Star Lane's retailer watermark trimmed.
+- Credits sit in a 20 px line at the bottom, per Steve's request (below the project's 30 px minimum; flagged).
+- Opening montage uses five Santa Barbara County photos (Commons categories, Pexels, Unsplash); no location captions.
 - Handles for Brave & Maiden and Star Lane unverified, not tagged.
 - 27 miles measured on UC Davis polygons (west edge Sta. Rita Hills to east edge Happy Canyon). +1°F per mile east and "25°F warmer" are secondary (Decanter, World of Fine Wine, Jancis Robinson); acreage is undated.
 - Audio levels measured (-14.2 LUFS, -1.6 dBTP), not listened to. Four-designer review and Social Pass not run. No rail graphic.
