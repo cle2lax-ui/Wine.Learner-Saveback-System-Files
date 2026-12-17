@@ -522,9 +522,8 @@ def info_row(f, t, t0, t1, i, title, sub, col, y=1070):
 
 
 def sched_note(f, t, t0, t1):
-    a = clamp(prog(t, t0, t0 + 0.5)) * (1 - clamp(prog(t, t1 - 0.4, t1)))
-    if a > 0:
-        T(f, "fog paths: schematic", "med", 30, (200, 216, 228), 540, 1366, align="center", alpha=a)
+    """Intentionally blank: the on-screen "fog paths: schematic" note was removed."""
+    return
 
 
 def fit_cam(bb, wpx=900, hpx=520):
