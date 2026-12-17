@@ -20,7 +20,8 @@ Photos: Tim Mossholder (Pexels, Unsplash), Mason Field (Unsplash), burlap (CC BY
 - Choices: Bien Nacido = Pinot Noir + Chardonnay (bright, classic acidity: Noozhawk, Wine Spectator); SRH aspect = east-west, open to the ocean (D3, Skurnik); Ballard soils = limestone and clay (Decanter, winewithseth); Brave & Maiden = Cabernet Sauvignon (SB Magazine); Star Lane reasons = altitude and diurnal shift (D3, Tock, VinePair).
 - Bottle photos: all five are Steve-supplied, cut out from white backgrounds (Stolpman edge rebuilt where the label met the background); Star Lane's retailer watermark trimmed.
 - Credits sit in a 20 px line at the bottom, per Steve's request (below the project's 30 px minimum; flagged).
-- Opening montage uses five Santa Barbara County photos (Commons categories, Pexels, Unsplash); no location captions.
+- Opening is a 2.5 s fast-cut collage of seven Santa Barbara County photos (Commons categories, Pexels, Unsplash), no location captions; the Reel reaches the animation at 2.5 s. Runtime 90 s.
+- Narration tails now end on a 90 ms fade with the natural decay kept (was cut abruptly); "diatomaceous" pronounced die-uh-toe-MAY-shus.
 - Handles for Brave & Maiden and Star Lane unverified, not tagged.
 - 27 miles measured on UC Davis polygons (west edge Sta. Rita Hills to east edge Happy Canyon). +1°F per mile east and "25°F warmer" are secondary (Decanter, World of Fine Wine, Jancis Robinson); acreage is undated.
 - Audio levels measured (-14.2 LUFS, -1.6 dBTP), not listened to. Four-designer review and Social Pass not run. No rail graphic.

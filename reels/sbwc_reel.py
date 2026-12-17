@@ -29,7 +29,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from reel_lib import (W, H, FPS, Photo, clamp, darken, finish, font, in_out_cubic, out_back, out_cubic, prog,  # noqa: E402
                       round_rect, sheen, stroke_path, text, text_width, vgrad)
 import sbwc_geo as G                                                                                         # noqa: E402
-from sbwc_timing import DUR, SCENES, VO_AT, VO_DUR, VO_TEXT, VO_PAUSES, VO_ORDER                              # noqa: E402
+from sbwc_timing import DUR, SCENES, OFF, VO_AT, VO_DUR, VO_TEXT, VO_PAUSES, VO_ORDER                              # noqa: E402
 
 N = int(DUR * FPS)
 SHADE = (6, 10, 14)
@@ -44,7 +44,7 @@ LIT_AT = [5.0, 20.0, 32.5, 45.0]
 FILL_DONE = [20.0, 32.5, 45.0]
 NODE_LABELS = ["FOG", "BENCH", "SOILS", "HEAT"]
 NODE_GAP = 230
-R0 = SCENES[-1][0]
+R0 = 85.0                    # recap start on the scene clock (global 82.5 s)
 
 
 # ------------------------------------------------------------------------------------------ photos
@@ -314,26 +314,30 @@ def fog_overlay(f, cam, t, a=1.0, grow=1.0, wide=1.0):
 
 
 # ------------------------------------------------------------------------------------------ scenes
-MONT = [("sbwc_px_sunset_vineyard.jpg", 0.42, 0.55), ("sbwc_cm_hills_vineyard.jpg", 0.50, 0.50), ("sbwc_us_santa_maria_vines.jpg", 0.50, 0.50),
-        ("sbwc_cm_syv_ridge.jpg", 0.50, 0.40), ("sbwc_pd_santa_ynez.jpg", 0.50, 0.50)]
-MONT_STEP, MONT_X = 1.0, 0.45
-
-
-def _mont_view(i, t):
-    nm, fx, fy = MONT[i % len(MONT)]
-    k = clamp((t - i * MONT_STEP) / (MONT_STEP + MONT_X))
-    return ph(nm, 1.3).view(1.10 - 0.04 * (t / 5.0) if i == 0 else 1.0 + 0.07 * (1 - k), fx, fy).copy()
+COLLAGE = [("sbwc_cm_hills_vineyard.jpg", 0.50, 0.50), ("sbwc_us_santa_maria_vines.jpg", 0.50, 0.50), ("sbwc_cm_syv_ridge.jpg", 0.50, 0.45),
+           ("sbwc_pd_santa_ynez.jpg", 0.50, 0.50), ("sbwc_us_sb_valley.jpg", 0.50, 0.50), ("sbwc_px_smv_farmland.jpg", 0.50, 0.50),
+           ("sbwc_cm_trees_road.jpg", 0.50, 0.50)]
+COL_STEP, COL_T0, COL_STAG = 0.34, 0.26, 0.06
+HOOK_CREDIT = "Photos: T. Mossholder, M. Field, burlap, Z3lvs, Jester7777 · Pexels, Unsplash, Wikimedia Commons"
 
 
 def hook_photo(t):
-    i = min(int(t / MONT_STEP), len(MONT) - 1)
-    f = _mont_view(i, t)
-    if i + 1 < len(MONT):
-        q = clamp((t - ((i + 1) * MONT_STEP - MONT_X)) / MONT_X)
-        if q > 0:
-            q = in_out_cubic(q)
-            f = f * (1 - q) + _mont_view(i + 1, t) * q
-    return f
+    """A 2 x 3 collage of Santa Barbara County photos that cut to new pictures tile by tile, fast."""
+    f = np.zeros((H, W, 3), np.float32)
+    tw, th = W // 2, H // 3
+    for k in range(6):
+        n = int(max(0, math.floor((t - COL_T0 - COL_STAG * k) / COL_STEP) + 1))
+        nm, fx, fy = COLLAGE[(k + n * 2) % len(COLLAGE)]
+        ts = t - (COL_T0 + COL_STAG * k + (n - 1) * COL_STEP) if n else t
+        img = ph(nm, 1.3, (tw, th)).view(1.0 + 0.10 * clamp(ts / 1.2), fx, fy).astype(np.float32)
+        if n and ts < 0.07:
+            img = img * 1.0 + 38.0 * (1 - ts / 0.07)
+        x0, y0 = (k % 2) * tw, (k // 2) * th
+        f[y0:y0 + th, x0:x0 + tw] = img
+    f[:, W // 2 - 3:W // 2 + 3] = (10, 14, 18)
+    for r in (1, 2):
+        f[r * th - 3:r * th + 3, :] = (10, 14, 18)
+    return np.clip(f * 0.80, 0, 255)
 
 
 def hook_layers(f, t):
@@ -349,7 +353,7 @@ def hook_layers(f, t):
 def scene0(t):
     f = hook_photo(t)
     hook_layers(f, t)
-    credit(f, "Photos: Tim Mossholder (Pexels, Unsplash) · burlap, Z3lvs, Jester7777 (Wikimedia Commons)", y=CREDIT_Y)
+    credit(f, HOOK_CREDIT, y=CREDIT_Y)
     nodes(f, t)
     return f
 
@@ -798,7 +802,7 @@ def scene7(t):
         g = hook_photo(0.0)
         hook_layers(g, 0.0)
         f[:] = f * (1 - hook_a) + g * hook_a
-        credit(f, "Photo: Tim Mossholder / Pexels", a=hook_a, y=CREDIT_Y)
+        credit(f, HOOK_CREDIT, a=hook_a, y=CREDIT_Y)
     nodes(f, t)
     return f
 
@@ -894,7 +898,8 @@ def scene_of(t):
 
 def frame_at(fi):
     t = fi / FPS
-    f = FUNCS[scene_of(t)](t)
+    i = scene_of(t)
+    f = FUNCS[i](t + (OFF if i >= 1 else 0.0))
     draw_captions(f, t)
     return finish(f, fi)
 

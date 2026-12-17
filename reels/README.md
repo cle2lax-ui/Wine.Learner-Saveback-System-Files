@@ -159,5 +159,5 @@ Files: `sbwc_reel.py` (renderer), `sbwc_geo.py` + `data/geo/santa_barbara_wine.j
 No In the Cellar branding; "The Field Guide" appears only on the closing FOLLOW card.
 Render: `python3 sbwc_vo.py VO_DIR`, then `python3 sbwc_reel.py --render OUT.mp4 SCENE` for scenes 0-5, join with the concat demuxer, mux `sbwc_audio.py` output.
 
-### Santa Barbara Wine Country Explained (v4, 92.5 s)
+### Santa Barbara Wine Country Explained (v6, 90 s)
 Eight scenes: hook, climate and Transverse Ranges, Santa Maria Valley/Bien Nacido, Sta. Rita Hills/Sanford, Ballard Canyon/Stolpman, Santa Ynez Valley/Brave & Maiden, Happy Canyon/Star Lane, recap. Bottle cards load `photos/sbwc_bottle_<key>.png` (Sanford uses `bb_sanford_sb.png`); missing files fall back to a typographic card. Narration: `sbwc_vo.py` (Kokoro, af_heart/af_bella blend, Transverse IPA fixed).

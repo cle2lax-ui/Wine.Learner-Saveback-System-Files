@@ -1,25 +1,21 @@
 {
  "v0": {
-  "text": "Santa Barbara Wine Country, explained. One range changes everything.",
-  "at": 0.25,
-  "dur": 4.54,
+  "text": "Santa Barbara Wine Country, explained.",
+  "at": 0.15,
+  "dur": 2.52,
   "speed": 0.97,
-  "phonemes": "sˈæntə bˈɑːɹbɚɹə wˈaɪn kˈʌntɹi, ɛksplˈeɪnd. wˈʌn ɹˈeɪndʒ tʃˈeɪndʒᵻz ˈɛvɹɪθˌɪŋ.",
+  "phonemes": "sˈæntə bˈɑːɹbɚɹə wˈaɪn kˈʌntɹi, ɛksplˈeɪnd.",
   "pauses": [
    [
-    1.742,
-    0.232
-   ],
-   [
-    2.735,
-    0.491
+    1.694,
+    0.24
    ]
   ]
  },
  "a1": {
   "text": "Santa Barbara's climate is unusual. Here, the mountains and the coast run east to west, not north to south.",
-  "at": 5.2,
-  "dur": 6.61,
+  "at": 2.82,
+  "dur": 6.82,
   "speed": 1.0,
   "phonemes": "sˈæntə bˈɑːɹbɚɹəz klˈaɪmət ɪz ʌnjˈuːʒuːəl. hˈɪɹ, ðə mˈaʊntɪnz ænd ðə kˈoʊst ɹˈʌn ˈiːst tə wˈɛst, nˌɑːt nˈɔːɹθ tə sˈaʊθ.",
   "pauses": [
@@ -39,29 +35,29 @@
  },
  "a2": {
   "text": "That gives the region incredible diversity in soils and temperatures. It's all thanks to the Transverse Ranges, which funnel Pacific fog and wind inland.",
-  "at": 12.3,
-  "dur": 9.56,
-  "speed": 1.0,
+  "at": 9.8,
+  "dur": 9.992,
+  "speed": 0.97,
   "phonemes": "ðæt ɡˈɪvz ðə ɹˈiːdʒən ɪŋkɹˈɛdɪbəl daɪvˈɜːsᵻɾi ɪn sˈɔɪlz ænd tˈɛmpɹɪtʃɚz. ɪts ˈɔːl θˈæŋks tə ðə tɹænzvˈɜɹs ɹˈeɪndʒᵻz, wˌɪtʃ fˈʌnəl pɐsˈɪfɪk fˈɑːɡ ænd wˈɪnd ˈɪnlənd.",
   "pauses": [
    [
-    4.325,
-    0.601
+    4.366,
+    0.625
    ],
    [
-    5.02,
+    5.073,
     0.091
    ],
    [
-    6.92,
-    0.385
+    6.998,
+    0.384
    ]
   ]
  },
  "b1": {
   "text": "In the Santa Maria Valley, the fog pours in and lingers on the benchlands. That creates perfect conditions at Bien Nacido for Pinot Noir and Chardonnay, famous for their bright, classic acidity.",
-  "at": 23.0,
-  "dur": 11.74,
+  "at": 20.5,
+  "dur": 11.92,
   "speed": 1.03,
   "phonemes": "ɪnðə sˈæntə  məɹˈiə vˈæli, ðə fˈɑːɡ pˈɔːɹz ɪn ænd lˈɪŋɡɚz ɔnðə bˈɛntʃləndz. ðæt kɹiːˈeɪts pˈɜːfɛkt kəndˈɪʃənz æt biˈɛn nəsˈidoʊ fɔːɹ pˈiːnoʊ nwˈɑːɹ ænd ʃˌɑɹdənˈeɪ, fˈeɪməs fɔːɹ ðɛɹ bɹˈaɪt, klˈæsɪk æsˈɪdᵻɾi.",
   "pauses": [
@@ -89,41 +85,37 @@
  },
  "c1": {
   "text": "Head south to the Sta. Rita Hills, where it's cooler, with diatomaceous soils from ancient sea beds, and an east-west aspect open to the ocean. Great for Pinot Noir, at producers like Sanford.",
-  "at": 35.4,
-  "dur": 11.83,
+  "at": 32.9,
+  "dur": 12.25,
   "speed": 1.09,
-  "phonemes": "hˈɛd sˈaʊθ tə ðə sˈæntə  ɹˈitə hˈɪlz, wˌɛɹ ɪts kˈuːlɚ, wɪð dˌaɪəɾəmˈeɪʃəs sˈɔɪlz fɹʌm ˈeɪntʃənt sˈiː bˈɛdz, ænd ɐn ˈiːstwˈɛst ˈæspɛkt ˈoʊpən tə ðɪ ˈoʊʃən. ɡɹˈeɪt fɔːɹ pˈiːnoʊ nwˈɑːɹ, æt pɹədˈuːsɚz lˈaɪk sˈænfɚd.",
+  "phonemes": "hˈɛd sˈaʊθ tə ðə sˈæntə  ɹˈitə hˈɪlz, wˌɛɹ ɪts kˈuːlɚ, wɪð dˌaɪətoʊmˈeɪʃəs sˈɔɪlz fɹʌm ˈeɪntʃənt sˈiː bˈɛdz, ænd ɐn ˈiːstwˈɛst ˈæspɛkt ˈoʊpən tə ðɪ ˈoʊʃən. ɡɹˈeɪt fɔːɹ pˈiːnoʊ nwˈɑːɹ, æt pɹədˈuːsɚz lˈaɪk sˈænfɚd.",
   "pauses": [
    [
     1.9,
-    0.307
+    0.305
    ],
    [
-    2.954,
-    0.209
+    2.966,
+    0.241
    ],
    [
-    3.209,
-    0.109
-   ],
-   [
-    6.028,
+    6.178,
     0.324
    ],
    [
-    8.875,
+    9.024,
     0.665
    ],
    [
-    10.591,
-    0.253
+    10.742,
+    0.252
    ]
   ]
  },
  "d1": {
   "text": "Over in Ballard Canyon, the soils are limestone and clay, and it's sheltered from the cool breezes, so it's warmer. That's why Stolpman can make world-class Syrah.",
-  "at": 48.0,
-  "dur": 10.08,
+  "at": 45.5,
+  "dur": 10.19,
   "speed": 0.97,
   "phonemes": "ˌoʊvɚɹ ˈɪn bˈælɚd  kˈænjən, ðə sˈɔɪlz ɑːɹ lˈaɪmstoʊn ænd klˈeɪ, ænd ɪts ʃˈɛltɚd fɹʌmðə kˈuːl bɹˈiːzᵻz, sˌoʊ ɪts wˈɔːɹmɚ. ðæts wˈaɪ stˈoʊlpmən kæn mˌeɪk wˈɜːldklˈæs sɪɹˈɑ.",
   "pauses": [
@@ -147,8 +139,8 @@
  },
  "e1": {
   "text": "Further east, in the Santa Ynez Valley, warm, sunny days help Brave and Maiden make beautiful Cabernet Sauvignon.",
-  "at": 60.5,
-  "dur": 6.96,
+  "at": 58.0,
+  "dur": 7.29,
   "speed": 0.97,
   "phonemes": "fˈɜːðɚɹ ˈiːst, ɪnðə sˈæntə  ɪnˈɛz vˈæli, wˈɔːɹm, sˈʌni dˈeɪz hˈɛlp bɹˈeɪv ænd mˈeɪdən mˈeɪk bjˈuːtəfəl  kˌæbɚnˈeɪ sˈoʊvinjˌɑːn.",
   "pauses": [
@@ -176,33 +168,33 @@
  },
  "f1": {
   "text": "And finally, way out on the eastern edge, in Happy Canyon, warm days, high altitude, and cool nights. That's how Star Lane makes exquisite Bordeaux-style wines.",
-  "at": 70.5,
-  "dur": 10.69,
-  "speed": 0.97,
+  "at": 68.0,
+  "dur": 10.473,
+  "speed": 1.0,
   "phonemes": "ænd fˈaɪnəli, wˈeɪ ˈaʊt ɔnðɪ ˈiːstɚn ˈɛdʒ, ɪn hˈæpi kˈænjən, wˈɔːɹm dˈeɪz, hˈaɪ ˈæltɪtˌuːd, ænd kˈuːl nˈaɪts. ðæts hˌaʊ stˈɑːɹ lˈeɪn mˌeɪks ɛkskwˈɪsɪt bˈɔːɹdoʊstˈaɪl wˈaɪnz.",
   "pauses": [
    [
-    2.429,
+    2.305,
     0.308
    ],
    [
-    3.682,
-    0.28
+    3.549,
+    0.261
    ],
    [
-    4.771,
-    0.317
+    4.572,
+    0.316
    ],
    [
-    7.167,
+    6.969,
     0.645
    ]
   ]
  },
  "f2": {
   "text": "From foggy Pinot to Cabernet, in just twenty-seven miles.",
-  "at": 81.4,
-  "dur": 3.45,
+  "at": 78.9,
+  "dur": 3.519,
   "speed": 0.97,
   "phonemes": "fɹʌm fˈɑːɡi pˈiːnoʊ tuː kˌæbɚnˈeɪ, ɪn dʒˈʌst twˈɛntisˈɛvən mˈaɪlz.",
   "pauses": [
@@ -214,8 +206,8 @@
  },
  "g1": {
   "text": "Over seventy grape varieties, in one corner of California. Follow for more wine, explained.",
-  "at": 85.4,
-  "dur": 6.0,
+  "at": 82.9,
+  "dur": 6.059,
   "speed": 0.97,
   "phonemes": "ˌoʊvɚ sˈɛvənti ɡɹˈeɪp vɚɹˈaɪəɾiz, ɪn wˈʌn kˈɔːɹnɚɹ ʌv kˌælɪfˈɔːɹniə. fˈɑːloʊ fɔːɹ mˈɔːɹ wˈaɪn, ɛksplˈeɪnd.",
   "pauses": [

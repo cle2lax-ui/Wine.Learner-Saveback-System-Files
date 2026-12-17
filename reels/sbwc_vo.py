@@ -18,22 +18,22 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 # id, caption text, spoken text (None = same), fixed start (s) or None = right after the previous line, latest end (s)
 LINES = [
-    ("v0", "Santa Barbara Wine Country, explained. One range changes everything.", None, 0.25, 4.85),
-    ("a1", "Santa Barbara's climate is unusual. Here, the mountains and the coast run east to west, not north to south.", None, 5.20, 12.00),
-    ("a2", "That gives the region incredible diversity in soils and temperatures. It's all thanks to the Transverse Ranges, which funnel Pacific fog and wind inland.", None, 12.30, 22.00),
-    ("b1", "In the Santa Maria Valley, the fog pours in and lingers on the benchlands. That creates perfect conditions at Bien Nacido for Pinot Noir and Chardonnay, famous for their bright, classic acidity.", None, 23.00, 34.80),
+    ("v0", "Santa Barbara Wine Country, explained.", None, 0.12, 2.80),
+    ("a1", "Santa Barbara's climate is unusual. Here, the mountains and the coast run east to west, not north to south.", None, 2.70, 9.65),
+    ("a2", "That gives the region incredible diversity in soils and temperatures. It's all thanks to the Transverse Ranges, which funnel Pacific fog and wind inland.", None, 9.80, 19.95),
+    ("b1", "In the Santa Maria Valley, the fog pours in and lingers on the benchlands. That creates perfect conditions at Bien Nacido for Pinot Noir and Chardonnay, famous for their bright, classic acidity.", None, 20.50, 32.60),
     ("c1", "Head south to the Sta. Rita Hills, where it's cooler, with diatomaceous soils from ancient sea beds, and an east-west aspect open to the ocean. Great for Pinot Noir, at producers like Sanford.",
-     "Head south to the Santa Rita Hills, where it's cooler, with diatomaceous soils from ancient sea beds, and an east-west aspect open to the ocean. Great for Pinot Noir, at producers like Sanford.", 35.40, 47.40),
-    ("d1", "Over in Ballard Canyon, the soils are limestone and clay, and it's sheltered from the cool breezes, so it's warmer. That's why Stolpman can make world-class Syrah.", None, 48.00, 59.50),
-    ("e1", "Further east, in the Santa Ynez Valley, warm, sunny days help Brave and Maiden make beautiful Cabernet Sauvignon.", None, 60.50, 69.50),
-    ("f1", "And finally, way out on the eastern edge, in Happy Canyon, warm days, high altitude, and cool nights. That's how Star Lane makes exquisite Bordeaux-style wines.", None, 70.50, 81.20),
-    ("f2", "From foggy Pinot to Cabernet, in just twenty-seven miles.", None, 81.40, 84.95),
-    ("g1", "Over seventy grape varieties, in one corner of California. Follow for more wine, explained.", None, 85.40, 92.30),
+     "Head south to the Santa Rita Hills, where it's cooler, with diatomaceous soils from ancient sea beds, and an east-west aspect open to the ocean. Great for Pinot Noir, at producers like Sanford.", 32.90, 45.30),
+    ("d1", "Over in Ballard Canyon, the soils are limestone and clay, and it's sheltered from the cool breezes, so it's warmer. That's why Stolpman can make world-class Syrah.", None, 45.50, 57.00),
+    ("e1", "Further east, in the Santa Ynez Valley, warm, sunny days help Brave and Maiden make beautiful Cabernet Sauvignon.", None, 58.00, 67.00),
+    ("f1", "And finally, way out on the eastern edge, in Happy Canyon, warm days, high altitude, and cool nights. That's how Star Lane makes exquisite Bordeaux-style wines.", None, 68.00, 78.70),
+    ("f2", "From foggy Pinot to Cabernet, in just twenty-seven miles.", None, 78.90, 82.45),
+    ("g1", "Over seventy grape varieties, in one corner of California. Follow for more wine, explained.", None, 82.90, 89.80),
 ]
 GAP = 0.28
 IPA = {"Purisima": "pʊɹˈisəmə", "Bien Nacido": "biˈɛn nəsˈidoʊ", "Stolpman": "stˈoʊlpmən", "Sanford": "sˈænfɚd",
        "Transverse": "tɹænzvˈɜɹs", "Cabernet": "kˌæbɚnˈeɪ", "Syrah": "sɪɹˈɑ", "Chardonnay": "ʃˌɑɹdənˈeɪ", "Ynez": "ɪnˈɛz", "Rita": "ɹˈitə", "Maria": "məɹˈiə",
-       "Ballard": "bˈælɚd", "Canyon": "kˈænjən", "Santa": "sˈæntə", "beautiful": "bjˈuːɾəfəl".replace("ɾ","t")}
+       "Ballard": "bˈælɚd", "Canyon": "kˈænjən", "Santa": "sˈæntə", "diatomaceous": "dˌaɪətoʊmˈeɪʃəs", "beautiful": "bjˈuːɾəfəl".replace("ɾ","t")}
 
 
 def phon(k, text, lang):
@@ -54,7 +54,7 @@ def trim(x, sr, thr=0.012, keep_head=0.03, keep_tail=0.12):
     return x[max(0, idx[0] - int(keep_head * sr)):min(len(x), idx[-1] + int(keep_tail * sr))]
 
 
-def clean_tail(x, sr, frac=0.15, keep=0.03):
+def clean_tail(x, sr, frac=0.06, keep=0.09):
     """Cut trailing artifacts (a stray schwa or hiss after the last word): end at the last 10 ms frame above frac x peak rms."""
     h = int(0.01 * sr)
     r = np.array([np.sqrt(np.mean(x[i:i + h] ** 2)) for i in range(0, len(x) - h, h)])
@@ -97,7 +97,8 @@ def main(outdir, voice="af_heart:0.55+af_bella:0.45", lang="en-us"):
             x = clean_tail(trim(np.asarray(s, np.float64), sr), sr).copy()
             f_n = int(0.006 * sr)
             x[:f_n] *= np.linspace(0, 1, f_n)
-            x[-f_n:] *= np.linspace(1, 0, f_n)
+            f_o = int(0.09 * sr)
+            x[-f_o:] *= 0.5 * (1 + np.cos(np.linspace(0, np.pi, f_o)))
             if at + len(x) / sr <= end:
                 break
         s48 = resample_poly(x, 2, 1)
